@@ -1,0 +1,31 @@
+{
+  "notes": [
+    "FPS 是本项目的预览建议值，不是作者声明的原始播放速度。",
+    "目前没有完整四方向、攻击、死亡或持农具动作。",
+    "左右朝向可以由引擎镜像处理；上下移动暂时继续使用侧向动画。"
+  ],
+  "farmer": {
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "footAnchorPixels": [16, 32],
+    "idle": {"sheet": "farmer/idle.png", "columns": 4, "frames": [0, 1, 2, 3], "suggestedFps": 5},
+    "walk": {"sheet": "farmer/walk.png", "columns": 4, "frames": [0, 1, 2, 3], "suggestedFps": 7}
+  },
+  "farmwoman": {
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "footAnchorPixels": [16, 32],
+    "idle": {"sheet": "farmwoman/idle.png", "columns": 4, "frames": [0, 1, 2, 3], "suggestedFps": 5},
+    "walk": {"sheet": "farmwoman/walk.png", "columns": 4, "frames": [0, 1, 2, 3], "suggestedFps": 7}
+  },
+  "zombie": {
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "footAnchorPixels": [8, 16],
+    "basicLoop": {
+      "frames": ["zombie/zombie_anim_f10.png", "zombie/zombie_anim_f1.png", "zombie/zombie_anim_f2.png", "zombie/zombie_anim_f3.png"],
+      "suggestedFps": 5
+    },
+    "alternative": "tiny_zombie 的 idle-* 与 run-* 是更小体型的备选，未用于当前地图。"
+  }
+}

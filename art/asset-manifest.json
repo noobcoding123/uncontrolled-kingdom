@@ -1,0 +1,235 @@
+{
+  "checkedAt": "2026-11-20",
+  "roles": [
+    {
+      "id": "zombie",
+      "name": "僵尸",
+      "original": "0x72 · Zombie",
+      "author": "0x72",
+      "license": "CC0 1.0",
+      "source": "https://0x72.itch.io/dungeontileset-ii",
+      "file": "characters/zombie/zombie_anim_f10.png",
+      "size": 16,
+      "bounds": {
+        "x0": 4,
+        "y0": 0,
+        "x1": 11,
+        "y1": 15,
+        "width": 8,
+        "height": 16
+      }
+    },
+    {
+      "id": "farmer",
+      "name": "农夫",
+      "original": "Superdark · Townsfolk M",
+      "author": "Superdark",
+      "license": "作者明示允许免费商用、修改；非正式 CC0 声明",
+      "source": "https://superdark.itch.io/16x16-free-npc-pack",
+      "file": "characters/farmer/idle.png",
+      "size": 32,
+      "bounds": {
+        "x0": 9,
+        "y0": 13,
+        "x1": 23,
+        "y1": 31,
+        "width": 15,
+        "height": 19
+      }
+    },
+    {
+      "id": "farmwoman",
+      "name": "农妇",
+      "original": "Superdark · Townsfolk F",
+      "author": "Superdark",
+      "license": "作者明示允许免费商用、修改；非正式 CC0 声明",
+      "source": "https://superdark.itch.io/16x16-free-npc-pack",
+      "file": "characters/farmwoman/idle.png",
+      "size": 32,
+      "bounds": {
+        "x0": 8,
+        "y0": 16,
+        "x1": 22,
+        "y1": 31,
+        "width": 15,
+        "height": 16
+      }
+    }
+  ],
+  "environment": {
+    "author": "Kenney",
+    "license": "CC0 1.0",
+    "sources": [
+      "https://kenney.nl/assets/tiny-town",
+      "https://kenney.nl/assets/tiny-battle"
+    ]
+  },
+  "downloadMirrors": {
+    "npc": "https://github.com/VincentDouchin/Dungeon-Survivors/tree/main/assets/npc",
+    "zombie": "https://github.com/marceloferreira357/bun-crawler-client/tree/main/public/sprites/0x72_DungeonTilesetII_v1.7/frames"
+  },
+  "notes": [
+    "角色原图未经重绘或换色。",
+    "农夫、农妇是本项目角色定位；素材原名是普通男女村民。",
+    "NPC 源精灵表为 128×32，每帧 32×32，透明留白内角色约 16 像素高。",
+    "当前角色是侧向动画，不是完整四方向动画。",
+    "未购买素材、未使用 AI 生图。"
+  ],
+  "files": [
+    {
+      "file": "characters/farmer/idle.png",
+      "bytes": 861,
+      "sha256": "c16628f10d4b4fdc5c897b123ab5e4a01280bd2fecf88ac0f200633cc2fff2b1"
+    },
+    {
+      "file": "characters/farmer/walk.png",
+      "bytes": 864,
+      "sha256": "5bbd0cb0c0180fadf05dde97d620d2314fc62eadf60f6cac353049d1df1a276f"
+    },
+    {
+      "file": "characters/farmwoman/idle.png",
+      "bytes": 817,
+      "sha256": "105dec4efee30fc00a2e243b6d8772e132e14c201961f281794676625268fba9"
+    },
+    {
+      "file": "characters/farmwoman/walk.png",
+      "bytes": 742,
+      "sha256": "1a01d00fe79af34aa2d34c2dc0071895fe8bc5fdd44b527f896b394ffe24f628"
+    },
+    {
+      "file": "characters/zombie/idle-0.png",
+      "bytes": 199,
+      "sha256": "059be13f19b3ef0d39f1fdcfde021dda4c58fa97a529fbf6eaf9fc812ba20243"
+    },
+    {
+      "file": "characters/zombie/idle-1.png",
+      "bytes": 183,
+      "sha256": "b41a48fda5493a06dac4591f0fc88a941d0bb4f2ada161d0ddf11bd02d55bb6a"
+    },
+    {
+      "file": "characters/zombie/idle-2.png",
+      "bytes": 145,
+      "sha256": "1639b56a1fe96502e35a9a0d7a6dbcd941801475b54ab7f76a0ab438b0671e35"
+    },
+    {
+      "file": "characters/zombie/idle-3.png",
+      "bytes": 183,
+      "sha256": "b41a48fda5493a06dac4591f0fc88a941d0bb4f2ada161d0ddf11bd02d55bb6a"
+    },
+    {
+      "file": "characters/zombie/run-0.png",
+      "bytes": 196,
+      "sha256": "4f9ed8ce93e0dc45abb088cf7a41e8004ce6fe2c061c0bff94ebc1b2aca6e15b"
+    },
+    {
+      "file": "characters/zombie/run-1.png",
+      "bytes": 186,
+      "sha256": "449b2aa907ba8d55175b664de0950b4bcf8c8726443cfc30bca37c0d4339a7a9"
+    },
+    {
+      "file": "characters/zombie/run-2.png",
+      "bytes": 206,
+      "sha256": "ec315908bfe6abb6225cf58362b6e1237511e87fd595b9f994bde62b1fca02b4"
+    },
+    {
+      "file": "characters/zombie/run-3.png",
+      "bytes": 185,
+      "sha256": "376d0fec39345cfbf575af9f6b423436f2771c053870a267a9e4282ab834af00"
+    },
+    {
+      "file": "characters/zombie/zombie_anim_f1.png",
+      "bytes": 270,
+      "sha256": "d18990f9ad93674b1ae0b88ee1bd862eaaa2a885f2a7813058dd65e48558ae78"
+    },
+    {
+      "file": "characters/zombie/zombie_anim_f10.png",
+      "bytes": 280,
+      "sha256": "bdadebdb9c32f03853bac6380acfc1d46f45bd90f83d4ad9235314e6277e352e"
+    },
+    {
+      "file": "characters/zombie/zombie_anim_f2.png",
+      "bytes": 260,
+      "sha256": "ca2b162551124a9e16e27b29dcfc57a4958100dbc7180890a6d9f94f9a2c3f2f"
+    },
+    {
+      "file": "characters/zombie/zombie_anim_f3.png",
+      "bytes": 270,
+      "sha256": "d18990f9ad93674b1ae0b88ee1bd862eaaa2a885f2a7813058dd65e48558ae78"
+    },
+    {
+      "file": "environment/bush.png",
+      "bytes": 197,
+      "sha256": "5c09569d7e0351146e194d9beb7b573e0869978334cc9e093a57dea8705e81da"
+    },
+    {
+      "file": "environment/grass.png",
+      "bytes": 99,
+      "sha256": "d4c692ef80ee97b3395b885ae07020d42a106683ff3650df240f8e972bd5a041"
+    },
+    {
+      "file": "environment/grass_detail.png",
+      "bytes": 144,
+      "sha256": "cf3b3df8669e621af90944fb3155b15f13adf203dda464e6149d7318f3660713"
+    },
+    {
+      "file": "environment/grass_flower.png",
+      "bytes": 174,
+      "sha256": "ea524c6974ad6203f46a3e68a360883d0d53dbbdaa237f6cd81ac6fd5be6ea7c"
+    },
+    {
+      "file": "environment/tree_bottom.png",
+      "bytes": 192,
+      "sha256": "e491cc2d756b0fe14c19c1484fd79fe086621d2a21fd59f3e7a2d74eecaba561"
+    },
+    {
+      "file": "environment/tree_top.png",
+      "bytes": 175,
+      "sha256": "5de3dff614fb984dedcbfb7551d13a984f66d5a0a835df3048b51bc7cfddba57"
+    },
+    {
+      "file": "environment/water.png",
+      "bytes": 123,
+      "sha256": "197207fcedcc49bbaa7c38770eb53efb9f792cbc61dfd8f5636f8c43c4993cd0"
+    },
+    {
+      "file": "environment/water_e.png",
+      "bytes": 153,
+      "sha256": "16e19bab6e718c44cf379c59a91674761c9614768dc3d55e727e8736830d98d3"
+    },
+    {
+      "file": "environment/water_n.png",
+      "bytes": 186,
+      "sha256": "71f97abce10ae8d7a31878e38c1663c20d9229f9188d4bac8937668be5f3fa2f"
+    },
+    {
+      "file": "environment/water_ne.png",
+      "bytes": 207,
+      "sha256": "4ed8899dd8540389fb13fcd241b75a7063ece4e8fb06be7e79652777a22575e3"
+    },
+    {
+      "file": "environment/water_nw.png",
+      "bytes": 202,
+      "sha256": "4bf8e52fa472b4d1854ef1950280d3f98d16de1e1ea942759e19fbaa63b75356"
+    },
+    {
+      "file": "environment/water_s.png",
+      "bytes": 145,
+      "sha256": "602b699796ec78b49ca244e22079613321232773d051ce89d51484e562c6b946"
+    },
+    {
+      "file": "environment/water_se.png",
+      "bytes": 156,
+      "sha256": "f038d69b463da9a53608817ac9f0bf8ac536d31b795e78b5046b51babdb87a23"
+    },
+    {
+      "file": "environment/water_sw.png",
+      "bytes": 168,
+      "sha256": "a8f2bd3c2b006cffcd41c846b8a9a59c0a20834adf6362cc76de20f0148aeae6"
+    },
+    {
+      "file": "environment/water_w.png",
+      "bytes": 152,
+      "sha256": "122b9f96ce0a0eb08b28d258308cddcd73447228fdab8c2203eeb32422d43576"
+    }
+  ]
+}

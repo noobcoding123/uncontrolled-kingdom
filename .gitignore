@@ -1,0 +1,10 @@
+node_modules/
+game/library/
+game/temp/
+game/local/
+game/build/
+game/profiles/
+prototype/core/
+prototype/media/
+artifacts/
+*.log

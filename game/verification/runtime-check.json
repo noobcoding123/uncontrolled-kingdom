@@ -1,0 +1,70 @@
+{
+  "date": "2026-11-20",
+  "engine": "Cocos Creator 3.8.6",
+  "method": "Editor preview, real canvas mouse/touch events; no simulation fast-forward",
+  "fixed": [
+    "Scene script class ID",
+    "Screen-to-world placement coordinates"
+  ],
+  "desktop": {
+    "viewport": {
+      "width": 900,
+      "height": 1000
+    },
+    "firstCell": {
+      "x": 4.5,
+      "y": 20.5,
+      "score": 0.039607805437113175
+    },
+    "secondCell": {
+      "x": 5.5,
+      "y": 20.5,
+      "score": 0.023374519075607836
+    },
+    "victory": {
+      "phase": "won",
+      "paused": false,
+      "remaining": 0,
+      "infected": 20,
+      "humans": 0,
+      "zombies": 22,
+      "elapsed": 63.89999999999893,
+      "alerts": 0,
+      "visibleAlerts": 0,
+      "states": {
+        "idle": 22
+      },
+      "hint": "初始僵尸已用完，观察感染扩散"
+    }
+  },
+  "mobileEmulation": {
+    "viewports": [
+      {
+        "width": 393,
+        "height": 852
+      },
+      {
+        "width": 360,
+        "height": 640
+      }
+    ],
+    "deviceScaleFactor": 2,
+    "touchPlacementPassed": true
+  },
+  "checks": {
+    "prePlacementWandering": true,
+    "waterRejectsPlacement": true,
+    "twoZombieInventory": true,
+    "alertVisible": true,
+    "chasingAndConversion": true,
+    "pauseFreezesUnits": true,
+    "creditsNavigation": true,
+    "restart": true
+  },
+  "runtimeErrors": [],
+  "phoneErrors": [],
+  "notTested": [
+    "Physical Android device",
+    "WeChat developer tools/device"
+  ]
+}

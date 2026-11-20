@@ -1,0 +1,32 @@
+[
+  {
+    "seed": 20261120,
+    "seconds": 59.67,
+    "converted": 20,
+    "zombies": 22
+  },
+  {
+    "seed": 1,
+    "seconds": 118.33,
+    "converted": 20,
+    "zombies": 22
+  },
+  {
+    "seed": 13,
+    "seconds": 72.83,
+    "converted": 20,
+    "zombies": 22
+  },
+  {
+    "seed": 77,
+    "seconds": 91.83,
+    "converted": 20,
+    "zombies": 22
+  },
+  {
+    "seed": 2026,
+    "seconds": 88.8,
+    "converted": 20,
+    "zombies": 22
+  }
+]

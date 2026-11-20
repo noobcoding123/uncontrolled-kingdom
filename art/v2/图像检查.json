@@ -1,0 +1,23 @@
+[
+  {
+    "kind": "zombie",
+    "frame": 64,
+    "visibleWidth": 28,
+    "visibleHeight": 45,
+    "frames": 76
+  },
+  {
+    "kind": "farmer",
+    "frame": 64,
+    "visibleWidth": 28,
+    "visibleHeight": 47,
+    "frames": 76
+  },
+  {
+    "kind": "farmwoman",
+    "frame": 64,
+    "visibleWidth": 28,
+    "visibleHeight": 49,
+    "frames": 76
+  }
+]

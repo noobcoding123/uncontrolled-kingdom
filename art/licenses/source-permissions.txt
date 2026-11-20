@@ -1,0 +1,31 @@
+免费商用素材核验记录
+核验日期：2026-11-20
+
+1. 僵尸：0x72 / 16x16 DungeonTileset II
+作者原页：https://0x72.itch.io/dungeontileset-ii
+页面标明：Creative Commons Zero v1.0 Universal / CC0。
+许可说明：https://creativecommons.org/publicdomain/zero/1.0/
+本项目取得了僵尸独立帧。下载渠道为公开 GitHub 素材镜像，作者归属仍为 0x72，
+不把镜像仓库的程序代码许可当作素材许可。
+
+2. 农夫、农妇：Superdark / 16x16 Fantasy RPG Characters
+作者原页：https://superdark.itch.io/16x16-free-npc-pack
+原始角色名：Townsfolk M / Townsfolk F，即普通男性与女性村民。
+作者在页面正文明确允许用于免费及商业项目，也允许修改；署名受到欢迎但不是必须。
+这是一项作者明示授权，不将其错误标注为正式 CC0 许可。
+网页说明 v1.3 已为所有角色添加动画，下载项为 Fantasy RPG NPCs - Individuel Frames.rar。
+本地精灵表来自公开 GitHub 镜像，镜像地址和文件哈希记录于 asset-manifest.json。
+目前未添加锄头、草帽等职业道具；农夫/农妇是游戏中的角色定位。
+
+3. 草地、树：Kenney / Tiny Town 1.1
+作者原页：https://kenney.nl/assets/tiny-town
+许可：CC0。项目已保留官方 ZIP 和包内 License.txt。
+
+4. 草地、湖泊地块：Kenney / Tiny Battle 1.0
+作者原页：https://kenney.nl/assets/tiny-battle
+许可：CC0。项目已保留官方 ZIP 和包内 License.txt。
+
+本次仅选取并按地块拼接已有美术；未使用 AI 生成或重绘角色。
+建议游戏制作人员名单保留：0x72、Superdark、Kenney。
+这些作者页的署名要求均非强制；保留来源有助于后续维护。
+本项目不为第三方素材申请独占著作权，素材归属与游戏代码归属分别记录。

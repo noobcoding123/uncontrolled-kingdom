@@ -29,12 +29,14 @@ export interface Rules {
   deploymentMinRow: number; detectionRadius: number;
   humanWalkSpeed: number; humanRunSpeed: number; zombieWalkSpeed: number; zombieRunSpeed: number;
   infectionDuration: number; contactRadius: number; seed: number; humanPositions?: Point[];
+  conversionFollowChance: number;
 }
 export const DEFAULT_RULES: Rules = {
   initialZombies: 2, farmerCount: 10, farmwomanCount: 10,
   deploymentMinRow: 20, detectionRadius: 4,
   humanWalkSpeed: 0.8, humanRunSpeed: 2.2, zombieWalkSpeed: 1, zombieRunSpeed: 2.5,
   infectionDuration: 0.85, contactRadius: 0.6, seed: 20261120,
+  conversionFollowChance: 0.5,
 };
 export const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
 const center = (p: Point): Point => ({ x: Math.floor(p.x) + 0.5, y: Math.floor(p.y) + 0.5 });
@@ -90,13 +92,30 @@ export class Simulation {
   remainingZombies = 0; converted = 0; totalHumans = 0;
   private clock = 0; private accumulator = 0; private nextId = 1; private randomState = 1;
   private events: GameEvent[] = [];
+  private escapePlans = new Map<number, { goal: Point; until: number; trail: Point[] }>();
+  private openness: number[][];
   constructor(level: LevelData, rules: Partial<Rules> = {}) {
-    this.level = level; this.rules = { ...DEFAULT_RULES, ...rules }; this.reset();
+    this.level = level; this.rules = { ...DEFAULT_RULES, ...rules };
+    if (this.rules.conversionFollowChance < 0 || this.rules.conversionFollowChance > 1 || !Number.isFinite(this.rules.conversionFollowChance)) {
+      throw Error('转化后的跟随概率必须在 0 到 1 之间');
+    }
+    // Static local clearance: prefer room to turn over lakeshores, trunks and map corners.
+    this.openness = level.blocked.map((row, y) => row.map((blocked, x) => {
+      if (blocked) return 0;
+      let clear = 0;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        if (isWalkable(level.blocked, x + dx, y + dy)) clear++;
+      }
+      return clear / 25;
+    }));
+    this.reset();
   }
-  reset(): void {
+  reset(seed = this.rules.seed): void {
     this.units = []; this.phase = 'ready'; this.paused = false; this.elapsed = 0;
     this.clock = 0; this.accumulator = 0; this.converted = 0; this.nextId = 1;
-    this.remainingZombies = this.rules.initialZombies; this.randomState = this.rules.seed >>> 0; this.events = [];
+    this.rules.seed = seed >>> 0;
+    this.remainingZombies = this.rules.initialZombies; this.randomState = this.rules.seed; this.events = [];
+    this.escapePlans.clear();
     this.totalHumans = this.rules.farmerCount + this.rules.farmwomanCount;
     const positions = this.rules.humanPositions ?? this.chooseSpawns();
     if (positions.length !== this.totalHumans) throw Error('NPC 出生点数量与配置不一致');
@@ -165,6 +184,7 @@ export class Simulation {
     for (const human of humans) this.updateHuman(human, zombies, dt);
     for (const zombie of zombies) this.updateZombie(zombie, dt);
     // Commit after contacts, preventing duplicate conversions by simultaneous attackers.
+    const conversions: { newborn: Unit; captor: Unit | undefined }[] = [];
     for (const human of humans) {
       if (human.grabbedBy === null) continue;
       human.progress += dt / this.rules.infectionDuration;
@@ -173,7 +193,14 @@ export class Simulation {
       if (captor) { captor.targetId = null; captor.nextDecision = 0; captor.state = 'idle'; }
       human.kind = 'zombie'; human.state = 'idle'; human.grabbedBy = null; human.progress = 0;
       human.path = []; human.targetId = null; human.nextDecision = 0; human.alerted = false; this.converted++;
+      this.escapePlans.delete(human.id);
+      conversions.push({ newborn: human, captor });
       this.events.push({ type: 'converted', x: human.x, y: human.y, id: human.id });
+    }
+    // All conversions finish first, so nobody chooses another newly converted unit.
+    for (const { newborn, captor } of conversions) {
+      if (captor) this.acquireNearestTarget(captor);
+      this.assignConvertedTarget(newborn, captor?.targetId ?? null);
     }
     if (this.totalHumans > 0 && this.converted === this.totalHumans) {
       this.phase = 'won'; this.events.push({ type: 'won', x: 0, y: 0, id: 0 });
@@ -198,18 +225,32 @@ export class Simulation {
     this.move(human, human.alerted ? this.rules.humanRunSpeed : this.rules.humanWalkSpeed, dt, human.alerted);
   }
   private planEscape(human: Unit, zombies: Unit[]): void {
+    const previous = this.escapePlans.get(human.id);
+    const safety = (p: Point): number => Math.min(...zombies.map(z => distance(z, p)));
+    // Commit briefly to an escape lane instead of zigzagging on every thinking tick.
+    if (previous && this.clock < previous.until && human.path.length && distance(human, previous.goal) > 0.7 &&
+      safety(human.path[0]) > 1.1 && safety(previous.goal) > 1.5) return;
+    const trail = [...(previous?.trail ?? []), { x: human.x, y: human.y }].slice(-6);
+    const heading = human.path[0] ?? human;
+    const hx = heading.x - human.x, hy = heading.y - human.y, headingLength = Math.hypot(hx, hy);
     // Dijkstra distance keeps the search radius equal for straight and diagonal escape.
     const start = center(human), queue = [{ ...start, cost: 0 }], costs = new Map<string, number>();
-    const safety = (p: Point): number => Math.min(...zombies.map(z => distance(z, p)));
-    let best: Point = start, bestScore = -Infinity;
+    const candidates: { point: Point; cost: number; score: number }[] = [];
     costs.set(start.x + ',' + start.y, 0);
     while (queue.length) {
       let index = 0;
       for (let i = 1; i < queue.length; i++) if (queue[i].cost < queue[index].cost) index = i;
       const p = queue.splice(index, 1)[0];
       if (p.cost > costs.get(p.x + ',' + p.y)!) continue;
-      const score = safety(p) - p.cost * 0.08;
-      if (score > bestScore) { bestScore = score; best = p; }
+      if (p.cost > 0) {
+        const dx = p.x - human.x, dy = p.y - human.y;
+        const inertia = headingLength ? (dx * hx + dy * hy) / (Math.hypot(dx, dy) * headingLength || 1) : 0;
+        const retracing = trail.reduce((sum, point) => sum + Math.max(0, 2 - distance(p, point)), 0);
+        // Safety saturates: once reasonably safe, open ground matters more than another corner.
+        const score = Math.min(safety(p), 6) + this.openness[Math.floor(p.y)][Math.floor(p.x)] * 4 +
+          inertia * 0.7 - retracing * 0.45 + this.random() * 0.35;
+        candidates.push({ point: p, cost: p.cost, score });
+      }
       for (const [dx, dy] of NEIGHBOURS) {
         const x = p.x + dx, y = p.y + dy, key = x + ',' + y;
         const cost = p.cost + (dx && dy ? Math.SQRT2 : 1);
@@ -218,19 +259,53 @@ export class Simulation {
         }
       }
     }
-    this.setRoute(human, best);
+    // Never choose the current cell as a hiding place. In tight passages use the longest
+    // available exit; a physically sealed cell cannot be escaped without teleportation.
+    const longest = Math.max(0, ...candidates.map(p => p.cost));
+    const exits = candidates.filter(p => p.cost >= Math.min(3, longest)).sort((a, b) => b.score - a.score);
+    for (const exit of exits) {
+      if (this.setRoute(human, exit.point)) {
+        this.escapePlans.set(human.id, { goal: exit.point, until: this.clock + 1.4, trail });
+        return;
+      }
+    }
+  }
+  private availableTargets(zombie: Unit): Unit[] {
+    return this.units.filter(u => u.kind !== 'zombie' && u.grabbedBy === null)
+      .sort((a, b) => distance(a, zombie) - distance(b, zombie) || a.id - b.id);
+  }
+  private assignTarget(zombie: Unit, target: Unit): boolean {
+    if (!this.setRoute(zombie, target)) return false;
+    zombie.targetId = target.id; zombie.nextDecision = this.clock + 0.35;
+    return true;
+  }
+  private acquireNearestTarget(zombie: Unit): Unit | undefined {
+    zombie.targetId = null;
+    for (const target of this.availableTargets(zombie)) if (this.assignTarget(zombie, target)) return target;
+    zombie.path = []; return undefined;
+  }
+  private assignConvertedTarget(zombie: Unit, sharedId: number | null): void {
+    const candidates = this.availableTargets(zombie), shared = candidates.find(u => u.id === sharedId);
+    if (!shared) { this.acquireNearestTarget(zombie); return; }
+    const follows = this.random() < this.rules.conversionFollowChance;
+    if (follows && this.assignTarget(zombie, shared)) return;
+    const others = candidates.filter(u => u.id !== sharedId);
+    // Shuffle then take the first reachable NPC: uniform among reachable alternatives.
+    for (let i = others.length - 1; i > 0; i--) {
+      const j = Math.floor(this.random() * (i + 1));
+      [others[i], others[j]] = [others[j], others[i]];
+    }
+    for (const target of others) if (this.assignTarget(zombie, target)) return;
+    if (!this.assignTarget(zombie, shared)) this.acquireNearestTarget(zombie);
   }
   private updateZombie(zombie: Unit, dt: number): void {
     let target = this.units.find(u => u.id === zombie.targetId && u.kind !== 'zombie' && (u.grabbedBy === null || u.grabbedBy === zombie.id));
     if (target?.grabbedBy === zombie.id) { zombie.state = 'infecting'; return; }
-    if (!target || this.clock >= zombie.nextDecision) {
+    if (!target) target = this.acquireNearestTarget(zombie);
+    else if (this.clock >= zombie.nextDecision || !zombie.path.length) {
       zombie.nextDecision = this.clock + 0.35;
-      const candidates = this.units.filter(u => u.kind !== 'zombie' && u.grabbedBy === null)
-        .sort((a, b) => distance(a, zombie) - distance(b, zombie) || a.id - b.id);
-      target = undefined; zombie.targetId = null;
-      for (const candidate of candidates) if (this.setRoute(zombie, candidate)) {
-        target = candidate; zombie.targetId = candidate.id; break;
-      }
+      // Refresh the path, not the choice. Otherwise the 50/50 split lasts only 0.35s.
+      if (!this.setRoute(zombie, target)) target = this.acquireNearestTarget(zombie);
     }
     if (!target) { zombie.state = 'idle'; zombie.path = []; return; }
     if (distance(zombie, target) <= this.rules.contactRadius) {

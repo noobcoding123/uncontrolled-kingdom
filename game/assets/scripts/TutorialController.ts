@@ -80,7 +80,7 @@ export class TutorialController extends Component {
           return frame;
         }));
     });
-    this.model = new Simulation(level);
+    this.model = new Simulation(level, { seed: this.newRoundSeed() });
     this.buildUI(); this.syncActors(); this.refreshHUD();
   }
   private node2D(name: string, parent: Node, width: number, height: number, x = 0, y = 0): Node {
@@ -266,7 +266,7 @@ export class TutorialController extends Component {
   private restart(): void {
     this.modal?.destroy(); this.modal = null;
     for (const actor of this.actorViews.values()) actor.node.destroy();
-    this.actorViews.clear(); this.model!.reset(); this.clock = 0;
+    this.actorViews.clear(); this.model!.reset(this.newRoundSeed()); this.clock = 0;
     this.firstAlert = false; this.firstInfection = false; this.selected = true;
     this.hint.string = '僵尸已选中 · 点击绿色空地放置';
     this.syncActors(); this.refreshHUD();
@@ -274,5 +274,10 @@ export class TutorialController extends Component {
   onDestroy(): void {
     for (const frames of this.frames.values()) for (const frame of frames) frame.destroy();
     for (const texture of this.textures) texture.decRef();
+  }
+  private newRoundSeed(): number {
+    // The core remains replayable with a known seed; normal play gets a fresh round.
+    const seed = Math.floor(Math.random() * 0x100000000) >>> 0;
+    return seed === this.model?.rules.seed ? (seed + 1) >>> 0 : seed;
   }
 }

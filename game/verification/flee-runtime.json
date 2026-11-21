@@ -1,0 +1,176 @@
+{
+  "date": "2026-11-21",
+  "version": "0.3.1",
+  "engine": "Cocos Creator 3.8.6",
+  "method": "Actual editor preview; normal wall-clock gameplay; real canvas clicks; passive sampling every 50ms",
+  "start": {
+    "seed": 4155040552,
+    "humans": 20,
+    "stock": 2
+  },
+  "victory": {
+    "phase": "won",
+    "converted": 20,
+    "zombies": 22,
+    "elapsed": 77.3
+  },
+  "audit": {
+    "samples": 1546,
+    "maxDistinctTargets": 6,
+    "maxFleeStoppedSeconds": 0.05,
+    "maxCornerDwellSeconds": 1.6000000000000008,
+    "branchedConversions": 10,
+    "sharedConversions": 9,
+    "observedConversions": [
+      {
+        "id": 5,
+        "captor": 22,
+        "target": 10,
+        "captorTarget": 10,
+        "same": true
+      },
+      {
+        "id": 10,
+        "captor": 21,
+        "target": 12,
+        "captorTarget": 12,
+        "same": true
+      },
+      {
+        "id": 14,
+        "captor": 5,
+        "target": 16,
+        "captorTarget": 8,
+        "same": false
+      },
+      {
+        "id": 8,
+        "captor": 22,
+        "target": 3,
+        "captorTarget": 3,
+        "same": true
+      },
+      {
+        "id": 3,
+        "captor": 5,
+        "target": 20,
+        "captorTarget": 20,
+        "same": true
+      },
+      {
+        "id": 16,
+        "captor": 14,
+        "target": 13,
+        "captorTarget": 11,
+        "same": false
+      },
+      {
+        "id": 12,
+        "captor": 21,
+        "target": 9,
+        "captorTarget": 19,
+        "same": false
+      },
+      {
+        "id": 20,
+        "captor": 8,
+        "target": 15,
+        "captorTarget": 4,
+        "same": false
+      },
+      {
+        "id": 19,
+        "captor": 10,
+        "target": 1,
+        "captorTarget": 9,
+        "same": false
+      },
+      {
+        "id": 9,
+        "captor": 12,
+        "target": 1,
+        "captorTarget": 4,
+        "same": false
+      },
+      {
+        "id": 13,
+        "captor": 16,
+        "target": 18,
+        "captorTarget": 17,
+        "same": false
+      },
+      {
+        "id": 15,
+        "captor": 20,
+        "target": 17,
+        "captorTarget": 17,
+        "same": true
+      },
+      {
+        "id": 4,
+        "captor": 21,
+        "target": 7,
+        "captorTarget": 17,
+        "same": false
+      },
+      {
+        "id": 17,
+        "captor": 16,
+        "target": 18,
+        "captorTarget": 18,
+        "same": true
+      },
+      {
+        "id": 18,
+        "captor": 17,
+        "target": 6,
+        "captorTarget": 2,
+        "same": false
+      },
+      {
+        "id": 11,
+        "captor": 14,
+        "target": 1,
+        "captorTarget": 1,
+        "same": true
+      },
+      {
+        "id": 6,
+        "captor": 5,
+        "target": 7,
+        "captorTarget": 2,
+        "same": false
+      },
+      {
+        "id": 2,
+        "captor": 13,
+        "target": 7,
+        "captorTarget": 7,
+        "same": true
+      },
+      {
+        "id": 7,
+        "captor": 4,
+        "target": 1,
+        "captorTarget": 1,
+        "same": true
+      }
+    ]
+  },
+  "restart": {
+    "seed": 3367540378,
+    "humans": 20,
+    "stock": 2,
+    "phase": "ready"
+  },
+  "checks": {
+    "freshSeed": true,
+    "pauseFreezesUnits": true,
+    "twoZombieInventory": true
+  },
+  "runtimeErrors": [],
+  "notTested": [
+    "Physical Android device",
+    "WeChat SDK/developer tools/device"
+  ]
+}

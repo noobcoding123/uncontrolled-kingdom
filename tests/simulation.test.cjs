@@ -107,17 +107,89 @@ test('A* uses the shortest diagonal route but cannot slip between blocked corner
   level.blocked[1][0]=true;
   assert.deepEqual(findPath(level.blocked,start,end),[]);
 });
+test('panicked villagers leave all four corners and keep moving into open ground',()=>{
+  for(const [x,y,zx,zy] of [[0.5,0.5,3.5,3.5],[19.5,0.5,16.5,3.5],[0.5,19.5,3.5,16.5],[19.5,19.5,16.5,16.5]]){
+    const sim=small([{x,y}],{humanWalkSpeed:0,zombieWalkSpeed:0,zombieRunSpeed:0,detectionRadius:5});
+    sim.deploy(zx,zy);let still=0,maxStill=0,travel=0;const human=sim.units[0];
+    let last={...human};
+    advance(sim,12,()=>{const moved=distance(human,last);travel+=moved;still=moved<1e-6?still+1:0;maxStill=Math.max(maxStill,still);last={...human};});
+    assert.equal(human.grabbedBy,null,'escape should not run straight into the stationary pursuer');
+    assert.ok(distance(human,{x,y})>4,'villager remained in the starting corner');
+    assert.ok(travel>23,'villager stopped fleeing');
+    assert.ok(maxStill<6,'villager paused in place');
+    assert.ok(human.x>1&&human.x<19&&human.y>1&&human.y<19,'villager stayed pinned to the map edge');
+  }
+});
+test('escape routes leave a dead end and never cross its blocked corners',()=>{
+  const level=openMap(12,12);
+  for(let y=0;y<7;y++){level.blocked[y][3]=true;level.blocked[y][7]=true;}
+  const sim=new Simulation(level,{farmerCount:1,farmwomanCount:0,humanPositions:[{x:5.5,y:0.5}],deploymentMinRow:0,zombieWalkSpeed:0,zombieRunSpeed:0,humanWalkSpeed:0,detectionRadius:12});
+  sim.deploy(1,2);const human=sim.units[0];
+  advance(sim,12,()=>assert.ok(isWalkable(level.blocked,human.x,human.y)));
+  assert.ok(human.y>6,'villager hid at the closed end instead of taking the exit');
+});
+function firstConversion(extra={},positions=[{x:10.5,y:10.5},{x:13.5,y:10.5},{x:10.5,y:15.5},{x:3.5,y:10.5}]){
+  const sim=small(positions,{humanWalkSpeed:0,humanRunSpeed:0,infectionDuration:0.1,...extra});
+  sim.deploy(9,10);const captor=sim.units.at(-1),newborn=sim.units[0];
+  for(let i=0;i<150&&sim.converted===0;i++)sim.advance(1/30);
+  assert.equal(newborn.kind,'zombie');assert.ok(captor.targetId);assert.ok(newborn.targetId);
+  return {sim,captor,newborn};
+}
+test('converted zombies follow or split once, then keep the chosen target across path refreshes',()=>{
+  for(const conversionFollowChance of [0,1]){
+    const {sim,captor,newborn}=firstConversion({conversionFollowChance});
+    assert.equal(newborn.targetId===captor.targetId,conversionFollowChance===1);
+    const target=newborn.targetId;
+    sim.rules.zombieWalkSpeed=0;sim.rules.zombieRunSpeed=0;
+    advance(sim,2);assert.equal(newborn.targetId,target,'path refresh erased the branch choice');
+  }
+});
+test('default conversion choices statistically split 50/50 and use different alternative NPCs',()=>{
+  let follows=0;const alternatives=new Set(),trials=400;
+  for(let i=0;i<trials;i++){
+    const {captor,newborn}=firstConversion({seed:Math.imul(i+1,2654435761)>>>0});
+    if(newborn.targetId===captor.targetId)follows++;else alternatives.add(newborn.targetId);
+  }
+  assert.equal(DEFAULT_RULES.conversionFollowChance,0.5);
+  assert.ok(follows>trials*0.42&&follows<trials*0.58,`followed ${follows}/${trials}`);
+  assert.equal(alternatives.size,2);
+  console.log(`Conversion split: ${follows} follow, ${trials-follows} choose another NPC.`);
+});
+test('when only one reachable NPC remains, both branches fall back to that NPC',()=>{
+  const level=openMap(12,12);for(let y=0;y<12;y++)level.blocked[y][5]=true;
+  const sim=new Simulation(level,{farmerCount:3,farmwomanCount:0,humanPositions:[{x:2.5,y:2.5},{x:2.5,y:8.5},{x:8.5,y:2.5}],deploymentMinRow:0,humanWalkSpeed:0,humanRunSpeed:0,infectionDuration:0.1,conversionFollowChance:0});
+  sim.deploy(1,2);for(let i=0;i<150&&sim.converted===0;i++)sim.advance(1/30);
+  assert.equal(sim.units[0].kind,'zombie');assert.equal(sim.units[0].targetId,sim.units[1].id);
+  assert.equal(sim.units.at(-1).targetId,sim.units[1].id);
+});
+test('reset accepts a fresh seed, clears old escape plans, and remains replayable',()=>{
+  const sim=new Simulation(map);deployFirst(sim);advance(sim,4);sim.reset(79);
+  const replay=new Simulation(map,{seed:79});assert.deepEqual(sim.units,replay.units);
+  deployFirst(sim);deployFirst(replay);advance(sim,8);advance(replay,8);assert.deepEqual(sim.units,replay.units);
+});
 test('real tutorial map: 5 seeds reach 20/20 without stepping on water or trunks',()=>{
   const results=[];
   for(const seed of [20261120,1,13,77,2026]) {
     const sim=new Simulation(map,{seed});advance(sim,2);deployFirst(sim);deployFirst(sim);
-    const alerts=new Map();advance(sim,240,()=>{
+    const alerts=new Map(),positions=new Map(),stationary=new Map(),cornerDwell=new Map();
+    let maxStationary=0,maxCornerDwell=0;
+    advance(sim,240,()=>{
       for(const u of sim.units)assert.ok(isWalkable(map.blocked,u.x,u.y),`blocked position: ${u.id}`);
+      for(const u of sim.units.filter(u=>u.kind!=='zombie'&&u.alerted&&u.grabbedBy===null)){
+        const before=positions.get(u.id),stopped=before&&distance(before,u)<1e-6;
+        stationary.set(u.id,stopped?(stationary.get(u.id)||0)+1:0);
+        const corner=(u.x<2||u.x>map.width-2)&&(u.y<2||u.y>map.height-2);
+        cornerDwell.set(u.id,corner?(cornerDwell.get(u.id)||0)+1:0);
+        maxStationary=Math.max(maxStationary,stationary.get(u.id));maxCornerDwell=Math.max(maxCornerDwell,cornerDwell.get(u.id));
+        positions.set(u.id,{x:u.x,y:u.y});
+      }
       for(const e of sim.drainEvents())if(e.type==='alert')alerts.set(e.id,(alerts.get(e.id)||0)+1);
     });
     assert.equal(sim.phase,'won',`seed ${seed}: ${sim.converted}/20`);
     assert.equal(sim.zombieCount,22);assert.ok([...alerts.values()].every(count=>count===1));
-    results.push({seed,seconds:Number(sim.elapsed.toFixed(2)),converted:sim.converted,zombies:sim.zombieCount});
+    assert.ok(maxStationary<8,`seed ${seed}: fleeing NPC stopped for ${maxStationary/30}s`);
+    assert.ok(maxCornerDwell<90,`seed ${seed}: fleeing NPC camped in corner for ${maxCornerDwell/30}s`);
+    results.push({seed,seconds:Number(sim.elapsed.toFixed(2)),converted:sim.converted,zombies:sim.zombieCount,maxFleeStationarySeconds:maxStationary/30,maxCornerDwellSeconds:maxCornerDwell/30});
   }
   fs.writeFileSync('artifacts/test/tutorial-results.json',JSON.stringify(results,null,2));
   console.log('Full-level outcomes:',JSON.stringify(results));

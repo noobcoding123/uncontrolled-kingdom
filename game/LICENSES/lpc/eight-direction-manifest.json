@@ -1,0 +1,89 @@
+{
+  "frameSize": 64,
+  "directions": [
+    "up",
+    "left",
+    "down",
+    "right",
+    "up-left",
+    "up-right",
+    "down-left",
+    "down-right"
+  ],
+  "characters": {
+    "zombie": {
+      "idle": {
+        "file": "characters/zombie/idle.png",
+        "columns": 3,
+        "rows": 8
+      },
+      "walk": {
+        "file": "characters/zombie/walk.png",
+        "columns": 8,
+        "rows": 8
+      },
+      "run": {
+        "file": "characters/zombie/run.png",
+        "columns": 8,
+        "rows": 8
+      }
+    },
+    "farmer": {
+      "idle": {
+        "file": "characters/farmer/idle.png",
+        "columns": 3,
+        "rows": 8
+      },
+      "walk": {
+        "file": "characters/farmer/walk.png",
+        "columns": 8,
+        "rows": 8
+      },
+      "run": {
+        "file": "characters/farmer/run.png",
+        "columns": 8,
+        "rows": 8
+      }
+    },
+    "farmwoman": {
+      "idle": {
+        "file": "characters/farmwoman/idle.png",
+        "columns": 3,
+        "rows": 8
+      },
+      "walk": {
+        "file": "characters/farmwoman/walk.png",
+        "columns": 8,
+        "rows": 8
+      },
+      "run": {
+        "file": "characters/farmwoman/run.png",
+        "columns": 8,
+        "rows": 8
+      }
+    }
+  },
+  "sources": [
+    {
+      "file": "art/source/diagonals/zombie.png",
+      "sha256": "0ef67fbcdfa5ed45af60adb526fb15f4fc68178e288b0d78d245ed87aa4f2e91",
+      "method": "Built-in imagegen, referenced LPC Revised run sheet, 2026-11-21"
+    },
+    {
+      "file": "art/source/diagonals/farmer.png",
+      "sha256": "238c24f1e1b54dc6c7bd802a1efee4285a489a4c07197ace39dc9171678e3157",
+      "method": "Built-in imagegen, referenced LPC Revised run sheet, 2026-11-21"
+    },
+    {
+      "file": "art/source/diagonals/farmwoman.png",
+      "sha256": "9e12c633d4aee2dc8b98a7e7aeb8d15c021ea1ab14f2ffe275747341a49b49f7",
+      "method": "Built-in imagegen, referenced LPC Revised run sheet, 2026-11-21"
+    }
+  ],
+  "notes": [
+    "Rows 0–3 preserve LPC Revised cardinal artwork byte-for-byte after decoding.",
+    "Rows 4–7 are AI-assisted diagonal extensions of the same licensed characters; west-facing diagonals mirror east-facing poses.",
+    "Diagonal idle holds a planted walking pose. Walk/run each have 8 frames per direction.",
+    "Source images are committed; rebuilding atlases requires no image service or API key."
+  ]
+}

@@ -3,7 +3,7 @@ import {
   Graphics, JsonAsset, Label, Layers, Mask, Node, Rect, ResolutionPolicy, resources,
   Size, Sprite, SpriteFrame, Texture2D, UIOpacity, UITransform, Vec3, view, isValid,
 } from 'cc';
-import { Simulation, LevelData, Unit } from './core/Simulation';
+import { Simulation, LevelData, Unit, DIRECTIONS } from './core/Simulation';
 
 const { ccclass } = _decorator;
 const C = { ink: '#18211E', panel: '#273A32', edge: '#51634E', cream: '#F4E8C5', green: '#B7EB80', gold: '#F4CB70' };
@@ -69,6 +69,9 @@ export class TutorialController extends Component {
       const path = paths[index], character = path.startsWith('characters/');
       const width = character ? 64 : texture.width, height = character ? 64 : texture.height;
       const columns = texture.width / width, rows = texture.height / height;
+      if (character && (rows !== DIRECTIONS.length || columns !== (path.endsWith('/idle') ? 3 : 8))) {
+        throw new Error(`八方向角色图集尺寸不符：${path} (${texture.width}×${texture.height})`);
+      }
       for (let row = 0; row < rows; row++) this.frames.set(character ? path + '/' + row : path,
         Array.from({ length: columns }, (_, column) => {
           const frame = new SpriteFrame(); frame.texture = texture;
@@ -253,7 +256,7 @@ export class TutorialController extends Component {
     this.modal.addComponent(BlockInputEvents);
     this.label(this.modal, '素材署名 · LPC Revised', 0, 470, 640, 80, 36, C.green);
     this.label(this.modal,
-      '角色、服装与动画\nEliza Wyatt (DeathsDarling)\nStephen Challener (Redshrike)\nDurrani · BenCreating · BlueCarrot16\n\n地形、植物与树木\nLanea Zimmerman (Sharm)\nEliza Wyatt · Hyptosis\n\n许可：OGA-BY 3.0\n来源：github.com/ElizaWy/LPC\n\n本项目对素材做了图层组合、裁切和地图拼接。',
+      '角色、服装与动画\nEliza Wyatt (DeathsDarling)\nStephen Challener (Redshrike)\nDurrani · BenCreating · BlueCarrot16\n\n地形、植物与树木\nLanea Zimmerman (Sharm)\nEliza Wyatt · Hyptosis\n\n许可：OGA-BY 3.0\n来源：github.com/ElizaWy/LPC\n\n本项目：图层组合、地图拼接；\n斜向动画经 AI 辅助补绘、调色与镜像。',
       0, 30, 660, 780, 26);
     this.button(this.modal, '返回暂停菜单', 0, -470, 400, 80, () => {
       this.modal?.destroy(); this.modal = null;

@@ -1,0 +1,20 @@
+失控王国 · 八方向角色扩展（2026-11-21）
+
+原作：LPC Revised — https://github.com/ElizaWy/LPC
+原素材及本项目衍生角色图集使用 OGA-BY 3.0。
+许可：https://opengameart.org/content/oga-by-30-faq
+完整原作者署名和各图层对应关系保留于 art/v2/licenses、art/v2/manifest.json，
+随游戏分发的副本位于 game/LICENSES/lpc。
+
+角色原作者：Eliza Wyatt (DeathsDarling)、Stephen Challener (Redshrike)、
+Durrani、BenCreating、BlueCarrot16。服装、头发作者及特殊说明详见原署名文件。
+
+本次修改：以项目中已组合的 LPC Revised 三个人物奔跑图为参考，使用内置
+imagegen 补绘东北、东南视角的行走及奔跑动作。编译脚本进行等格切分、
+近邻采样到 64×64、匹配原角色调色板；西北、西南由对应东向动作镜像。
+农夫源图的第二行面朝西南，编译时先翻转校正。
+斜向待机使用站稳的行走首帧；原四个正方向待机、行走、奔跑完全保留。
+
+这些扩展不是 LPC 原作者绘制的八方向作品，不应如此标注。
+应随素材及游戏保留原作者署名、来源、许可链接和本修改说明。
+AI 源图已纳入仓库，伙伴重建工程不需要 ComfyUI、付费服务或 API 密钥。

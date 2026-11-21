@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const {Simulation,DEFAULT_RULES,findPath,isWalkable,distance} = require('../artifacts/test/Simulation.cjs');
+const {Simulation,DEFAULT_RULES,findPath,isWalkable,distance,directionForVector} = require('../artifacts/test/Simulation.cjs');
 const map = require('../game/assets/resources/data/meadow-lake.json');
 function openMap(w=20,h=20) {return {width:w,height:h,tileSize:16,blocked:Array.from({length:h},()=>Array(w).fill(false)),trees:[],ground:[]};}
 function small(positions,extra={}) {return new Simulation(openMap(),{farmerCount:positions.length,farmwomanCount:0,humanPositions:positions,deploymentMinRow:0,...extra});}
@@ -75,12 +75,37 @@ test('same seed and input produce equal results at 30 and 60 FPS',()=>{
   for(let i=0;i<360;i++)b.advance(1/60);
   assert.deepEqual(a.units,b.units);assert.equal(a.converted,b.converted);
 });
-test('movement selects the correct LPC direction row without mirroring',()=>{
-  for(const [dx,dy,direction] of [[0,-1,0],[-1,0,1],[0,1,2],[1,0,3]]){
+test('walking and running select all eight direction rows at equal world speed',()=>{
+  for(const running of [false,true])for(const [dx,dy,direction] of [[0,-1,0],[-1,0,1],[0,1,2],[1,0,3],[-1,-1,4],[1,-1,5],[-1,1,6],[1,1,7]]){
     const sim=small([{x:10.5,y:10.5}]);
     const unit=sim.units[0];unit.path=[{x:10.5+dx,y:10.5+dy}];unit.nextDecision=Infinity;
-    sim.advance(1/30);assert.equal(unit.direction,direction);
+    unit.alerted=running;
+    sim.advance(1/30);assert.equal(unit.direction,direction);assert.equal(unit.state,running?'run':'walk');
+    assert.ok(Math.abs(distance(unit,{x:10.5,y:10.5})-(running?2.2:0.8)/30)<1e-8);
   }
+});
+test('facing uses 22.5 degree boundaries and keeps its facing when stopped',()=>{
+  for(const [angle,row] of [[22,3],[23,7],[67,7],[68,2],[-22,3],[-23,5],[-67,5],[-68,0],[157,6],[158,1]]){
+    assert.equal(directionForVector(Math.cos(angle*Math.PI/180),Math.sin(angle*Math.PI/180)),row);
+  }
+  assert.equal(directionForVector(0,0,5),5);
+});
+test('A* uses the shortest diagonal route but cannot slip between blocked corners',()=>{
+  const level=openMap(6,6),start={x:0.5,y:0.5},end={x:4.5,y:4.5};
+  assert.deepEqual(findPath(level.blocked,start,end),[1.5,2.5,3.5,4.5].map(n=>({x:n,y:n})));
+  level.blocked[0][1]=true;
+  const route=findPath(level.blocked,start,end);
+  assert.deepEqual(route[0],{x:0.5,y:1.5});
+  let previous=start;
+  for(const point of route){
+    if(point.x!==previous.x&&point.y!==previous.y){
+      assert.ok(isWalkable(level.blocked,point.x,previous.y));
+      assert.ok(isWalkable(level.blocked,previous.x,point.y));
+    }
+    previous=point;
+  }
+  level.blocked[1][0]=true;
+  assert.deepEqual(findPath(level.blocked,start,end),[]);
 });
 test('real tutorial map: 5 seeds reach 20/20 without stepping on water or trunks',()=>{
   const results=[];

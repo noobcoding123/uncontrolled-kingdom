@@ -23,13 +23,15 @@ async function main() {
   write('game/assets/resources/data/meadow-lake.json', level);
   copy('art/v2/maps/ground.png', 'map/ground.png');
   copy('art/v2/environment/tree.png', 'map/tree.png');
-  for (const kind of ['farmer','farmwoman','zombie']) for (const action of ['idle','walk','run']) copy(`art/v2/characters/${kind}/${action}.png`, `characters/${kind}/${action}.png`);
+  for (const kind of ['farmer','farmwoman','zombie']) for (const action of ['idle','walk','run']) copy(`art/v3/characters/${kind}/${action}.png`, `characters/${kind}/${action}.png`);
   for (const name of fs.readdirSync(path.join(root,'art/v2/licenses'))) {
     const dest=path.join(root,'game/LICENSES/lpc',name); fs.mkdirSync(path.dirname(dest),{recursive:true}); fs.copyFileSync(path.join(root,'art/v2/licenses',name),dest);
   }
   for (const name of ['source-permissions.txt','kenney-tiny-town.txt','kenney-tiny-battle.txt']) {
     const dest=path.join(root,'game/LICENSES',name); fs.mkdirSync(path.dirname(dest),{recursive:true}); fs.copyFileSync(path.join(root,'art/licenses',name),dest);
   }
+  fs.copyFileSync(path.join(root,'art/source/diagonals/ATTRIBUTION.txt'),path.join(root,'game/LICENSES/lpc/diagonal-extensions.txt'));
+  fs.copyFileSync(path.join(root,'art/v3/manifest.json'),path.join(root,'game/LICENSES/lpc/eight-direction-manifest.json'));
   write('game/assets/scripts/TutorialController.ts.meta', {ver:'4.0.24',importer:'typescript',imported:true,uuid:scriptUUID,files:[],subMetas:{},userData:{}});
   const ref = __id__ => ({__id__});
   const transform = {_lpos:{__type__:'cc.Vec3',x:0,y:0,z:0},_lrot:{__type__:'cc.Quat',x:0,y:0,z:0,w:1},_lscale:{__type__:'cc.Vec3',x:1,y:1,z:1}};
@@ -41,6 +43,6 @@ async function main() {
   ]);
   write('game/assets/scenes/Tutorial.scene.meta', {ver:'1.1.50',importer:'scene',imported:true,uuid:'cb59a6ae-c62e-4b36-a5be-3d2dcfa951fa',files:['.json'],subMetas:{},userData:{}});
   write('game/settings/v2/packages/project.json', {general:{designResolution:{width:720,height:1440,fitWidth:false,fitHeight:true}}});
-  console.log('Cocos resources ready: Tutorial.scene, 64px four-direction characters, 32px terrain, LPC credits.');
+  console.log('Cocos resources ready: Tutorial.scene, 64px eight-direction characters, 32px terrain, LPC + diagonal credits.');
 }
 main().catch(error => { console.error(error); process.exitCode=1; });

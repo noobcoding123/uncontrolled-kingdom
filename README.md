@@ -1,38 +1,59 @@
-# 失控王国 · 引导关卡
+# 失控王国 · 引导关卡 v0.3.0
 
-Cocos Creator 3.8.6 竖屏手游引导关卡原型（v0.2.1）。20×30 格地图，放置僵尸感染 20 名村民即通关。
+Cocos Creator 3.8.6 竖屏手游原型。放置两只僵尸，自动追逐并感染湖畔村落的 10 名农夫、10 名农妇。村民发现僵尸后逃跑，僵尸略快；全部感染即胜利。
 
-- 设计尺寸 720×1440，格子 32 px
-- 规则、验收清单、素材许可说明见 [`game/开始试玩.txt`](game/开始试玩.txt)
-- 引擎打开方式：用 Cocos Creator 3.8.6 导入 `game/` 文件夹（**不要**导入外层含 `art`、`tools` 的目录），双击 `game/assets/scenes/Tutorial.scene` 后点预览
+三个角色均支持八方向行走、奔跑和朝向。斜向寻路不会穿过水和树干的夹角，各方向移动速度一致。人物维持 64×64 帧、32 px 地形和略暗的中世纪配色。
 
-## 目录结构
+## 伙伴第一次打开
 
-| 路径 | 说明 |
+1. 克隆本仓库；私有仓库需要已获授权的 GitHub 账号。
+2. 安装 **Cocos Creator 3.8.6**，导入仓库内的 **`game/` 文件夹**。
+3. 等待资源导入，双击 `assets/scenes/Tutorial.scene`，点击编辑器上方预览按钮。
+4. 点击地图下方绿色空地放置僵尸。游戏在运行时创建 UI，编辑场景中的空画面是正常的。
+
+运行现成工程不需要 ComfyUI、AI 服务或 npm。修改外部脚本后，先切回 Creator 等待导入，再刷新预览。预览地址由编辑器提供；`localhost` 只适用于运行编辑器的那台电脑。
+
+## 开发入口
+
+| 路径 | 用途 |
 | --- | --- |
-| `game/` | Cocos Creator 工程本体（assets / settings / package.json） |
-| `game/assets/scripts/` | 玩法脚本；`core/Simulation.ts` 的 `DEFAULT_RULES` 是数值入口 |
-| `art/` | 素材源文件、生成脚本、素材清单与许可 |
-| `tools/` | 资源打包（`prepare-game.cjs`）与渲染脚本 |
-| `tests/` | 玩法逻辑测试（`npm test`） |
-| `*.zip` | 各版本 Cocos 工程导出的快照，留档用 |
+| `game/assets/scripts/core/Simulation.ts` | 数量、速度、警戒距离；八邻居 A*、逃跑、感染逻辑 |
+| `game/assets/scripts/TutorialController.ts` | 八方向动画、触屏放置、快捷栏和结算 |
+| `game/assets/resources/data/meadow-lake.json` | 20×30 地图阻挡、草地与树木 |
+| `art/v2/` | 原四方向 LPC 角色和地形，保留作为重建来源 |
+| `art/source/diagonals/` | 三个角色的斜向补绘源图和修改署名 |
+| `art/v3/` | 当前八方向图集、清单、方向对照预览 |
+| `game/LICENSES/` | 随游戏分发的素材署名与许可 |
+| `game/verification/` | 引擎实测记录与截图；按文件中的日期和版本区分历史记录 |
 
-## 开发检查（在仓库根目录）
+方向行序：`0上、1左、2下、3右、4左上、5右上、6左下、7右下`。
+行走和奔跑每方向 8 帧，待机每方向 3 帧；新增斜向待机保持站稳姿势。图集分别是 512×512、512×512、192×512，透明背景、近邻采样。东北/东南经补绘，西北/西南使用镜像。
+
+## 检查与重建
+
+在仓库根目录执行：
 
 ```powershell
 npm ci
-node tools/prepare-v2-art.cjs
-npm run prepare:game   # 从 art/ 重建资源与入口场景，会覆盖手工改动
-npm run check          # Cocos 3.8.6 类型检查
-npm test               # 玩法逻辑测试
+npm run check
+npm test
 ```
 
-日常只在 Cocos 里打开 `game/` 时不需要执行以上命令。
+`check` 验证 Cocos 类型和 456 个角色帧位，包括原四方向未被改动、动作帧非空、图集与游戏资源一致。13 项逻辑测试覆盖八方向等速、22.5° 朝向分界、斜向最短路、禁止切角、警报、感染及 5 个种子的完整通关。
 
-## 素材许可
+需要重建角色与工程资源时：
 
-LPC Revised 素材按 OGA-BY 3.0 使用，其余素材来源与许可见 `game/LICENSES` 与 `art/licenses`。游戏内暂停菜单提供"素材署名"页面。
+```powershell
+npm run art:characters
+npm run prepare:game
+```
 
-## 协作
+`prepare:game` **会覆盖入口场景和项目设计分辨率配置**，只在确实需要重建时使用。地图及原四方向要从 LPC 图层重建时，先运行 `node tools/prepare-v2-art.cjs`，再运行上面两条命令。
 
-私有仓库，两位协作者直接向 `main` 推送。改完先跑 `npm run check` 与 `npm test` 再提交。
+## 美术许可与状态
+
+原 LPC Revised 选用图层采用 OGA-BY 3.0，支持按许可署名后商用。AI 辅助补绘的斜向部分是本项目修改，不是 LPC 原作者作品；保留原作署名及修改说明，见 `art/source/diagonals/ATTRIBUTION.txt`。游戏暂停菜单也提供署名。
+
+当前为可玩的引导关卡开发版，尚未接入微信 SDK，也未完成 Android/微信真机验收。浏览器中的手机尺寸触屏模拟不等于真机测试。当前没有战斗掉血、大门、关卡存档或商业化功能。
+
+协作时先拉取最新代码，改完运行上述检查；不要提交 `library`、`temp`、`build` 或个人配置。源码工程以 `game/` 为准，仓库里的旧版 ZIP 仅为历史快照。

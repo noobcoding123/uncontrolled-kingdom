@@ -8,3 +8,6 @@ prototype/core/
 prototype/media/
 artifacts/
 *.log
+# Local exports and machine-specific launchers; release source lives in game/.
+/*.zip
+/*.lnk

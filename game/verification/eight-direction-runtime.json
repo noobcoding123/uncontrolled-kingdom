@@ -1,0 +1,167 @@
+{
+  "date": "2026-11-21",
+  "version": "0.3.0",
+  "engine": "Cocos Creator 3.8.6",
+  "method": "Actual Creator preview, normal wall-clock playback, real canvas mouse/touch input; no simulation fast-forward",
+  "desktop": {
+    "viewport": {
+      "width": 900,
+      "height": 1000
+    },
+    "deployed": [
+      {
+        "x": 12.5,
+        "y": 20.5,
+        "d": 2.000177769877245
+      },
+      {
+        "x": 16.5,
+        "y": 20.5,
+        "d": 2.000177769877245
+      }
+    ],
+    "victory": {
+      "phase": "won",
+      "converted": 20,
+      "zombies": 22,
+      "stock": 0,
+      "elapsed": 118.4
+    },
+    "audit": {
+      "samples": 2369,
+      "seen": {
+        "farmer/run": [
+          2,
+          1,
+          4,
+          3,
+          7,
+          0,
+          6,
+          5
+        ],
+        "farmer/walk": [
+          0,
+          3,
+          1,
+          2,
+          6,
+          7,
+          5,
+          4
+        ],
+        "farmwoman/walk": [
+          3,
+          2,
+          4,
+          1,
+          0,
+          6,
+          5,
+          7
+        ],
+        "farmwoman/run": [
+          3,
+          4,
+          1,
+          2,
+          6,
+          7,
+          0,
+          5
+        ],
+        "zombie/run": [
+          3,
+          1,
+          7,
+          6,
+          2,
+          0,
+          5,
+          4
+        ],
+        "farmer/turning": [
+          3,
+          0,
+          2,
+          1
+        ],
+        "zombie/infecting": [
+          2,
+          0,
+          1,
+          3
+        ],
+        "zombie/idle": [
+          3,
+          2,
+          1,
+          0
+        ],
+        "farmwoman/turning": [
+          1,
+          0,
+          2,
+          3
+        ],
+        "zombie/walk": [
+          4,
+          0,
+          2,
+          1,
+          3,
+          6,
+          7
+        ],
+        "farmer/idle": [
+          0,
+          6,
+          2
+        ],
+        "farmwoman/idle": [
+          0,
+          4,
+          2,
+          3
+        ]
+      },
+      "wrongRows": [],
+      "alerts": true
+    }
+  },
+  "mobileEmulation": {
+    "deviceScaleFactor": 2,
+    "results": [
+      {
+        "size": {
+          "width": 393,
+          "height": 852
+        },
+        "stock": 1,
+        "zombies": 1,
+        "eightDirectionRows": true
+      },
+      {
+        "size": {
+          "width": 360,
+          "height": 640
+        },
+        "stock": 1,
+        "zombies": 1,
+        "eightDirectionRows": true
+      }
+    ]
+  },
+  "checks": {
+    "waterRejectsPlacementWithoutSpending": true,
+    "eightDirectionTextureRows": 72,
+    "matchingAnimationRows": true,
+    "visibleAlert": true
+  },
+  "runtimeErrors": [],
+  "phoneErrors": [],
+  "notTested": [
+    "Physical Android device",
+    "WeChat SDK/developer tools/device"
+  ]
+}

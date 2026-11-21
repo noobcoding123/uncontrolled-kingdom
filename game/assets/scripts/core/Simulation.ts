@@ -7,9 +7,19 @@ export interface LevelData {
 export type UnitKind = 'zombie' | 'farmer' | 'farmwoman';
 export type Phase = 'ready' | 'running' | 'won';
 export type UnitState = 'idle' | 'walk' | 'run' | 'infecting' | 'turning';
+/** Sprite rows: north, west, south, east, northwest, northeast, southwest, southeast. */
+export type Direction = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+export const DIRECTIONS = ['up', 'left', 'down', 'right', 'up-left', 'up-right', 'down-left', 'down-right'] as const;
+const NEIGHBOURS = [[1, 0], [-1, 0], [0, 1], [0, -1], [-1, -1], [1, -1], [-1, 1], [1, 1]] as const;
+/** Map coordinates have positive Y downward; quantize into eight equal 45-degree sectors. */
+export function directionForVector(dx: number, dy: number, previous: Direction = 2): Direction {
+  if (Math.hypot(dx, dy) < 0.0001) return previous;
+  const sector = (Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8;
+  return ([3, 7, 2, 6, 1, 4, 0, 5] as const)[sector];
+}
 export interface Unit extends Point {
   id: number; kind: UnitKind; state: UnitState; facing: number;
-  direction: 0 | 1 | 2 | 3; // up, left, down, right (LPC sheet rows)
+  direction: Direction;
   alerted: boolean; path: Point[]; targetId: number | null;
   grabbedBy: number | null; progress: number; nextDecision: number;
 }
@@ -34,7 +44,11 @@ export function isWalkable(blocked: boolean[][], x: number, y: number): boolean 
   const cx = Math.floor(x), cy = Math.floor(y);
   return cy >= 0 && cy < blocked.length && cx >= 0 && cx < blocked[cy].length && !blocked[cy][cx];
 }
-/** Four-neighbour A*, excluding the start cell. */
+function canStep(blocked: boolean[][], x: number, y: number, dx: number, dy: number): boolean {
+  return isWalkable(blocked, x + dx, y + dy) &&
+    (!dx || !dy || (isWalkable(blocked, x + dx, y) && isWalkable(blocked, x, y + dy)));
+}
+/** Eight-neighbour A* with octile distance. Diagonals may not cut blocked corners. */
 export function findPath(blocked: boolean[][], start: Point, goal: Point): Point[] {
   if (!isWalkable(blocked, start.x, start.y) || !isWalkable(blocked, goal.x, goal.y)) return [];
   const h = blocked.length, w = blocked[0].length, gx = Math.floor(goal.x), gy = Math.floor(goal.y);
@@ -42,7 +56,10 @@ export function findPath(blocked: boolean[][], start: Point, goal: Point): Point
   if (source === destination) return [];
   const scores = new Float64Array(w * h).fill(Infinity), from = new Int32Array(w * h).fill(-1);
   const closed = new Uint8Array(w * h), queued = new Uint8Array(w * h), open = [source];
-  const estimate = (id: number): number => scores[id] + Math.abs(id % w - gx) + Math.abs(Math.floor(id / w) - gy);
+  const estimate = (id: number): number => {
+    const dx = Math.abs(id % w - gx), dy = Math.abs(Math.floor(id / w) - gy);
+    return scores[id] + Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy);
+  };
   scores[source] = 0; queued[source] = 1;
   while (open.length) {
     let best = 0;
@@ -55,10 +72,10 @@ export function findPath(blocked: boolean[][], start: Point, goal: Point): Point
     }
     closed[current] = 1;
     const x = current % w, y = Math.floor(current / w);
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    for (const [dx, dy] of NEIGHBOURS) {
       const nx = x + dx, ny = y + dy;
-      if (nx < 0 || ny < 0 || nx >= w || ny >= h || blocked[ny][nx]) continue;
-      const n = ny * w + nx, cost = scores[current] + 1;
+      if (!canStep(blocked, x, y, dx, dy)) continue;
+      const n = ny * w + nx, cost = scores[current] + (dx && dy ? Math.SQRT2 : 1);
       if (!closed[n] && cost < scores[n]) {
         scores[n] = cost; from[n] = current;
         if (!queued[n]) { open.push(n); queued[n] = 1; }
@@ -181,18 +198,23 @@ export class Simulation {
     this.move(human, human.alerted ? this.rules.humanRunSpeed : this.rules.humanWalkSpeed, dt, human.alerted);
   }
   private planEscape(human: Unit, zombies: Unit[]): void {
-    const start = center(human), queue = [{ ...start, steps: 0 }], seen = new Set<string>();
+    // Dijkstra distance keeps the search radius equal for straight and diagonal escape.
+    const start = center(human), queue = [{ ...start, cost: 0 }], costs = new Map<string, number>();
     const safety = (p: Point): number => Math.min(...zombies.map(z => distance(z, p)));
     let best: Point = start, bestScore = -Infinity;
-    seen.add(start.x + ',' + start.y);
-    for (let i = 0; i < queue.length; i++) {
-      const p = queue[i], score = safety(p) - p.steps * 0.08;
+    costs.set(start.x + ',' + start.y, 0);
+    while (queue.length) {
+      let index = 0;
+      for (let i = 1; i < queue.length; i++) if (queue[i].cost < queue[index].cost) index = i;
+      const p = queue.splice(index, 1)[0];
+      if (p.cost > costs.get(p.x + ',' + p.y)!) continue;
+      const score = safety(p) - p.cost * 0.08;
       if (score > bestScore) { bestScore = score; best = p; }
-      if (p.steps === 5) continue;
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      for (const [dx, dy] of NEIGHBOURS) {
         const x = p.x + dx, y = p.y + dy, key = x + ',' + y;
-        if (!seen.has(key) && isWalkable(this.level.blocked, x, y)) {
-          seen.add(key); queue.push({ x, y, steps: p.steps + 1 });
+        const cost = p.cost + (dx && dy ? Math.SQRT2 : 1);
+        if (cost <= 5 && cost < (costs.get(key) ?? Infinity) && canStep(this.level.blocked, p.x, p.y, dx, dy)) {
+          costs.set(key, cost); queue.push({ x, y, cost });
         }
       }
     }
@@ -235,7 +257,7 @@ export class Simulation {
       const next = unit.path[0], dx = next.x - unit.x, dy = next.y - unit.y, d = Math.hypot(dx, dy);
       if (Math.abs(dx) > 0.001) unit.facing = dx >= 0 ? 1 : -1;
       if (d < 0.0001) { unit.path.shift(); continue; }
-      unit.direction = Math.abs(dy) > Math.abs(dx) ? (dy > 0 ? 2 : 0) : (dx > 0 ? 3 : 1);
+      unit.direction = directionForVector(dx, dy, unit.direction);
       const ratio = Math.min(1, remaining / d), x = unit.x + dx * ratio, y = unit.y + dy * ratio;
       if (!isWalkable(this.level.blocked, x, y)) { unit.path = []; unit.nextDecision = 0; return; }
       unit.x = x; unit.y = y; remaining -= d * ratio;

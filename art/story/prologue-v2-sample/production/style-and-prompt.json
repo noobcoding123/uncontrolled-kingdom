@@ -1,0 +1,12 @@
+{
+  "mode": "built-in image_gen",
+  "status": "one-page art-direction sample",
+  "reference": "../prologue-v1/character-reference.png",
+  "intent": "偏主流美漫印刷漫画；粗线条、简化造型、平涂色块与硬边阴影；降低与像素玩法的视觉落差",
+  "invariants": [
+    "主角黑发、青绿色披肩和黄铜圆扣",
+    "女神银白长发、白金服装、圆环与琥珀吊坠",
+    "同一页三格剧情、同一对白",
+    "原版四页及游戏素材保持原样"
+  ]
+}

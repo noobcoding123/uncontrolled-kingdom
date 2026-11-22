@@ -1,0 +1,29 @@
+{
+  "version": "2.0",
+  "pages": [
+    {
+      "id": "01-exile",
+      "title": "被放逐的人",
+      "part": "序章 · 前",
+      "trigger": "before-village"
+    },
+    {
+      "id": "02-bargain",
+      "title": "希望的条件",
+      "part": "序章 · 中",
+      "trigger": "optional-recap"
+    },
+    {
+      "id": "03-promise",
+      "title": "所有人，都能回来",
+      "part": "序章 · 中",
+      "trigger": "optional-recap"
+    },
+    {
+      "id": "04-aftermath",
+      "title": "必须兑现的约定",
+      "part": "序章 · 后",
+      "trigger": "after-tutorial-win"
+    }
+  ]
+}

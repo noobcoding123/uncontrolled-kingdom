@@ -1,4 +1,4 @@
-param([string]$OutputName = '失控王国-引导关卡-v0.3.1-Cocos工程.zip')
+﻿param([string]$OutputName = '失控王国-序章-v0.4.0-Cocos工程.zip')
 $ErrorActionPreference = 'Stop'
 $workspaceRoot = Split-Path $PSScriptRoot -Parent
 $gameRoot = Join-Path $workspaceRoot 'game'
@@ -7,6 +7,7 @@ if (-not $destination.StartsWith($workspaceRoot + [IO.Path]::DirectorySeparatorC
     throw 'Archive must remain inside the project workspace.'
 }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
+Add-Type -AssemblyName System.IO.Compression
 $packageFiles = @(Get-ChildItem -LiteralPath $gameRoot -File)
 foreach ($folder in @('assets', 'settings', 'LICENSES', 'verification')) {
     $packageFiles += Get-ChildItem -LiteralPath (Join-Path $gameRoot $folder) -Recurse -File -Force

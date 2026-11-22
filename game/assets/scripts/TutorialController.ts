@@ -4,6 +4,8 @@ import {
   Size, Sprite, SpriteFrame, Texture2D, UIOpacity, UITransform, Vec3, view, isValid,
 } from 'cc';
 import { Simulation, LevelData, Unit, DIRECTIONS } from './core/Simulation';
+import { PrologueFlow } from './core/PrologueFlow';
+import { PrologueView } from './PrologueView';
 
 const { ccclass } = _decorator;
 const C = { ink: '#18211E', panel: '#273A32', edge: '#51634E', cream: '#F4E8C5', green: '#B7EB80', gold: '#F4CB70' };
@@ -30,6 +32,10 @@ export class TutorialController extends Component {
   private firstAlert = false;
   private firstInfection = false;
   private textures: Texture2D[] = [];
+  private guideFlow = new PrologueFlow();
+  private prologue!: PrologueView;
+  private storyLoads = new Map<string, Promise<SpriteFrame>>();
+  private hasWon = false;
 
   onLoad(): void {
     view.setDesignResolutionSize(720, 1440, ResolutionPolicy.SHOW_ALL);
@@ -54,7 +60,7 @@ export class TutorialController extends Component {
       });
   }
   private async loadGame(): Promise<void> {
-    const paths = ['map/ground', 'map/tree',
+    const paths = ['map/ground', 'map/tree', 'story/prologue-v2/hope-goddess', 'story/prologue-v2/01-exile',
       ...['farmer','farmwoman','zombie'].flatMap(kind => ['idle','walk','run'].map(action => `characters/${kind}/${action}`))];
     const [level, textures] = await Promise.all([
       new Promise<LevelData>((resolve, reject) => resources.load('data/meadow-lake', JsonAsset,
@@ -64,7 +70,9 @@ export class TutorialController extends Component {
     ]);
     if (!isValid(this.node)) return;
     textures.forEach((texture, index) => {
-      texture.addRef(); texture.setFilters(Texture2D.Filter.NEAREST, Texture2D.Filter.NEAREST);
+      texture.addRef();
+      const filter = paths[index].startsWith('story/') ? Texture2D.Filter.LINEAR : Texture2D.Filter.NEAREST;
+      texture.setFilters(filter, filter);
       this.textures.push(texture);
       const path = paths[index], character = path.startsWith('characters/');
       const width = character ? 64 : texture.width, height = character ? 64 : texture.height;
@@ -82,6 +90,10 @@ export class TutorialController extends Component {
     });
     this.model = new Simulation(level, { seed: this.newRoundSeed() });
     this.buildUI(); this.syncActors(); this.refreshHUD();
+    this.model.paused = true;
+    this.prologue.showComic([0], '前往湖畔村落 →', () => {
+      this.model!.paused = this.guideFlow.hasDialogue; this.prologue.refresh(); this.refreshHUD();
+    });
   }
   private node2D(name: string, parent: Node, width: number, height: number, x = 0, y = 0): Node {
     const node = new Node(name); node.layer = Layers.Enum.UI_2D;
@@ -111,7 +123,7 @@ export class TutorialController extends Component {
   private buildUI(): void {
     const model = this.model!;
     this.label(this.root, '失 控 王 国', -140, 650, 360, 56, 36);
-    this.label(this.root, '引导关卡 · 湖畔村落', -120, 604, 400, 42, 24, C.green);
+    this.label(this.root, '序章 · 湖畔村落', -120, 604, 400, 42, 24, C.green);
     this.pauseText = this.button(this.root, '暂停', 258, 644, 112, 64, () => this.togglePause());
     this.progress = this.label(this.root, '', 0, 555, 640, 44, 24);
     this.board = this.node2D('Map', this.root, 640, 960, 0, 40);
@@ -134,8 +146,6 @@ export class TutorialController extends Component {
       this.treeDepths.push({ node: sprite.node, x: tree.x + 0.5, y: tree.y + 0.65, opacity: sprite.node.addComponent(UIOpacity) });
     });
     this.board.on(Node.EventType.TOUCH_END, this.placeAtTouch, this);
-    this.panel(this.root, 'Guide', 0, -493, 640, 78, C.panel);
-    this.hint = this.label(this.root, '僵尸已选中 · 点击绿色空地放置', 0, -493, 600, 70, 24, C.green);
     this.panel(this.root, 'Hotbar', 0, -607, 604, 128, '#101815');
     for (let i = 0; i < 5; i++) {
       const x = (i - 2) * 116;
@@ -148,14 +158,48 @@ export class TutorialController extends Component {
         this.slotBorder = outline;
         this.sprite(slot.node, 'ZombieIcon', this.frames.get('characters/zombie/idle/2')![0], 80, 80, 0, 4);
         this.inventory = this.label(slot.node, '2', 32, -32, 32, 32, 26);
-        slot.node.on(Node.EventType.TOUCH_END, () => { this.selected = true; this.hint.string = '点击绿色空地，放置一只僵尸'; this.refreshHUD(); });
+        slot.node.on(Node.EventType.TOUCH_END, () => {
+          if (this.prologue.busy || this.model!.paused || this.guideFlow.hasDialogue) return;
+          this.guideFlow.selectZombie(); this.selected = true;
+          this.prologue.refresh(); this.refreshHUD();
+        });
       } else this.label(slot.node, '—', 0, 0, 80, 80, 26, C.edge);
     }
     this.label(this.root, '僵尸', -232, -688, 104, 32, 22, C.green);
     this.label(this.root, '感染全部 20 名村民', 58, -688, 430, 32, 22);
+    this.selected = false;
+    this.prologue = new PrologueView(this.root, this.guideFlow,
+      this.frames.get('story/prologue-v2/hope-goddess')![0], id => this.loadStoryFrame(id), () => this.advanceGuide());
+    this.hint = this.prologue.hint;
+  }
+  private advanceGuide(): void {
+    if (this.prologue.busy || !this.guideFlow.hasDialogue) return;
+    this.guideFlow.advance(); this.model!.paused = this.guideFlow.hasDialogue;
+    this.prologue.refresh(); this.refreshHUD();
+  }
+  private loadStoryFrame(id: string): Promise<SpriteFrame> {
+    const path = 'story/prologue-v2/' + id;
+    const cached = this.frames.get(path)?.[0]; if (cached) return Promise.resolve(cached);
+    const pending = this.storyLoads.get(path); if (pending) return pending;
+    const promise = new Promise<SpriteFrame>((resolve, reject) => {
+      resources.load(path + '/texture', Texture2D, (error, texture) => {
+        if (error) { this.storyLoads.delete(path); reject(error); return; }
+        if (!isValid(this.node, true)) { reject(new Error('Scene closed')); return; }
+        texture.addRef(); texture.setFilters(Texture2D.Filter.LINEAR, Texture2D.Filter.LINEAR);
+        this.textures.push(texture);
+        const frame = new SpriteFrame(); frame.texture = texture;
+        frame.rect = new Rect(0, 0, texture.width, texture.height);
+        frame.originalSize = new Size(texture.width, texture.height); frame.packable = false;
+        this.frames.set(path, [frame]); resolve(frame);
+      });
+    });
+    this.storyLoads.set(path, promise); return promise;
   }
   private placeAtTouch(event: EventTouch): void {
-    if (!this.model || !this.selected) return;
+    if (!this.model || this.prologue.busy || this.model.paused) return;
+    if (!this.selected || !this.guideFlow.canDeploy) {
+      this.hint.string = '先点击下方发光的僵尸头像，\n选中后再点击绿色空地。'; return;
+    }
     // This canvas is centred at world origin. UI coordinates assume a different
     // origin; use the rendering camera so letterboxing and phone DPR stay correct.
     const p = event.getLocation();
@@ -163,7 +207,8 @@ export class TutorialController extends Component {
     const world = camera.screenToWorld(new Vec3(p.x, p.y, 0));
     const local = this.board.getComponent(UITransform)!.convertToNodeSpaceAR(world);
     const result = this.model.deploy((local.x + 320) / 32, (480 - local.y) / 32);
-    this.hint.string = result.ok ? '僵尸开始寻找最近的村民' : result.reason!;
+    if (result.ok) { this.guideFlow.deployed(this.model.remainingZombies); this.prologue.refresh(); }
+    else this.hint.string = result.reason! + '\n请选地图下方的绿色空地。';
     this.syncActors(); this.refreshHUD();
   }
   private createActor(unit: Unit): ActorView {
@@ -212,10 +257,13 @@ export class TutorialController extends Component {
     for (const event of this.model.drainEvents()) {
       if (event.type === 'alert') {
         const actor = this.actorViews.get(event.id); if (actor) actor.alertUntil = this.clock + 0.8;
-        if (!this.firstAlert) { this.firstAlert = true; this.hint.string = '被发现了！村民逃跑，僵尸加速追赶'; }
+        if (!this.firstAlert) { this.firstAlert = true; this.guideFlow.alerted(); this.prologue.refresh(); }
       } else if (event.type === 'converted' && !this.firstInfection) {
-        this.firstInfection = true; this.hint.string = '感染成功！新僵尸会继续追逐村民';
-      } else if (event.type === 'won') this.showVictory();
+        this.firstInfection = true; this.guideFlow.converted(); this.prologue.refresh();
+      } else if (event.type === 'won') {
+        this.hasWon = true; this.guideFlow.won(); this.prologue.refresh();
+        this.prologue.showComic([3], '查看序章结算 →', () => this.showVictory());
+      }
     }
     this.syncActors(); this.refreshHUD();
   }
@@ -226,12 +274,12 @@ export class TutorialController extends Component {
     this.inventory.color = Color.fromHEX(new Color(), this.model.remainingZombies ? C.cream : C.edge);
     this.placement.node.active = this.selected && this.model.remainingZombies > 0 && this.model.phase !== 'won';
     this.slotBorder.clear(); this.slotBorder.lineWidth = 4;
-    this.slotBorder.strokeColor = Color.fromHEX(new Color(), this.model.remainingZombies ? C.green : C.edge);
+    this.slotBorder.strokeColor = Color.fromHEX(new Color(), this.guideFlow.stage === 'select' ? C.gold : this.selected && this.model.remainingZombies ? C.green : C.edge);
     this.slotBorder.rect(-50, -50, 100, 100); this.slotBorder.stroke();
-    this.pauseText.string = this.model.paused ? '继续' : '暂停';
+    this.pauseText.string = this.guideFlow.hasDialogue ? '约定中' : this.model.paused ? '继续' : '暂停';
   }
   private togglePause(): void {
-    if (!this.model || this.model.phase === 'won') return;
+    if (!this.model || this.model.phase === 'won' || this.prologue.busy || this.guideFlow.hasDialogue) return;
     this.model.togglePause();
     if (this.model.paused) {
       this.modal = this.panel(this.root, 'Paused', 0, 0, 720, 1440, '#16251F').node;
@@ -240,13 +288,19 @@ export class TutorialController extends Component {
       this.button(this.modal, '继续游戏', 0, -20, 320, 80, () => this.togglePause());
       this.button(this.modal, '重新开始', 0, -130, 320, 80, () => this.restart());
       this.button(this.modal, '素材署名', 0, -240, 320, 80, () => this.showCredits());
+      this.button(this.modal, '回看序章漫画', 0, -350, 320, 80, () => {
+        this.modal?.destroy(); this.modal = null;
+        this.prologue.showComic(this.hasWon ? [0, 1, 2, 3] : [0, 1, 2], '返回暂停菜单', () => {
+          this.model!.paused = false; this.togglePause();
+        });
+      });
     } else { this.modal?.destroy(); this.modal = null; }
     this.refreshHUD();
   }
   private showVictory(): void {
     this.modal = this.panel(this.root, 'Victory', 0, 0, 720, 1440, C.ink).node;
     this.modal.addComponent(BlockInputEvents);
-    this.label(this.modal, '村落已感染', 0, 170, 620, 90, 48, C.green);
+    this.label(this.modal, '序章完成 · 第一场混乱', 0, 170, 660, 90, 40, C.green);
     this.label(this.modal, `20 / 20\n用时 ${Math.ceil(this.model!.elapsed)} 秒`, 0, 45, 500, 120, 30);
     this.button(this.modal, '再试一次', 0, -130, 320, 80, () => this.restart());
   }
@@ -267,8 +321,8 @@ export class TutorialController extends Component {
     this.modal?.destroy(); this.modal = null;
     for (const actor of this.actorViews.values()) actor.node.destroy();
     this.actorViews.clear(); this.model!.reset(this.newRoundSeed()); this.clock = 0;
-    this.firstAlert = false; this.firstInfection = false; this.selected = true;
-    this.hint.string = '僵尸已选中 · 点击绿色空地放置';
+    this.firstAlert = false; this.firstInfection = false; this.selected = false;
+    this.guideFlow.restart(); this.prologue.refresh();
     this.syncActors(); this.refreshHUD();
   }
   onDestroy(): void {

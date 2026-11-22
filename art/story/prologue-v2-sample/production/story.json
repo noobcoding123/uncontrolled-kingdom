@@ -1,0 +1,48 @@
+{
+  "title": "失控王国",
+  "chapter": "序章 · 希望的条件",
+  "pages": [
+    {
+      "id": "01-exile",
+      "part": "序章 · 前",
+      "title": "被放逐的人",
+      "trigger": "before-village",
+      "footer": "那道声音，叫住了他。",
+      "panels": [
+        {
+          "caption": "奥斯丁大陆 · 黄金帝国",
+          "lines": [
+            {
+              "speaker": "旁白",
+              "text": "同样来自地球，他们成了勇者。",
+              "side": "left"
+            },
+            {
+              "speaker": "勇者",
+              "text": "连召唤都不会。滚吧。",
+              "side": "right"
+            }
+          ]
+        },
+        {
+          "lines": [
+            {
+              "speaker": "召唤师",
+              "text": "我只是……想回家。",
+              "side": "left"
+            }
+          ]
+        },
+        {
+          "lines": [
+            {
+              "speaker": "希望女神",
+              "text": "你想回去吗？我可以帮你。",
+              "side": "right"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

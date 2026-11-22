@@ -11,3 +11,7 @@ artifacts/
 # Local exports and machine-specific launchers; release source lives in game/.
 /*.zip
 /*.lnk
+# Local comic exports and duplicate runtime backups; editable story sources stay tracked.
+/art/story/**/*.zip
+/art/story/*/game-resource-backup/
+/art/story/*/game-resource-backup.meta

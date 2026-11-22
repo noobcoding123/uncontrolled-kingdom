@@ -1,0 +1,104 @@
+{
+  "date": "2026-11-22",
+  "engine": "Cocos Creator 3.8.6",
+  "method": "Real canvas mouse and touch input in editor webpage fullscreen preview; no simulation fast-forward",
+  "cases": [
+    {
+      "width": 393,
+      "height": 852,
+      "dpr": 2,
+      "input": "touch",
+      "checks": {
+        "openingComic": true,
+        "dialogueFrozen": true,
+        "resurrectionBeforeAction": true,
+        "requiresSelection": true,
+        "invalidPlacementPreservesInventory": true,
+        "twoDeployments": true,
+        "endingComic": true,
+        "restartWithoutIntro": true,
+        "pauseComicReviewRestoresPause": true
+      },
+      "afterDeployment": {
+        "stage": "spread",
+        "paused": false,
+        "remaining": 0,
+        "converted": 1,
+        "humans": 19,
+        "zombies": 3,
+        "elapsed": 1.5333333333333348,
+        "phase": "running",
+        "comic": false,
+        "hint": "看，感染者也加入了你的队伍。\n让感染继续扩散到整个村落。"
+      },
+      "victory": {
+        "stage": "complete",
+        "paused": false,
+        "remaining": 0,
+        "converted": 20,
+        "humans": 0,
+        "zombies": 22,
+        "elapsed": 63.59999999999895,
+        "phase": "won",
+        "comic": true,
+        "hint": "第一场混乱已经开始了。\n别忘了，我们还需要勇者之石。"
+      }
+    },
+    {
+      "width": 900,
+      "height": 1000,
+      "dpr": 1,
+      "input": "mouse",
+      "checks": {
+        "openingComic": true,
+        "dialogueFrozen": true,
+        "resurrectionBeforeAction": true,
+        "requiresSelection": true,
+        "invalidPlacementPreservesInventory": true,
+        "twoDeployments": true
+      },
+      "afterDeployment": {
+        "stage": "observe",
+        "paused": false,
+        "remaining": 0,
+        "converted": 0,
+        "humans": 20,
+        "zombies": 2,
+        "elapsed": 0.36666666666666664,
+        "phase": "running",
+        "comic": false,
+        "hint": "村民发现了僵尸，正在逃跑。\n别担心，僵尸会自动追上他们。"
+      }
+    },
+    {
+      "width": 360,
+      "height": 640,
+      "dpr": 2,
+      "input": "touch",
+      "checks": {
+        "openingComic": true,
+        "dialogueFrozen": true,
+        "resurrectionBeforeAction": true,
+        "requiresSelection": true,
+        "invalidPlacementPreservesInventory": true,
+        "twoDeployments": true
+      },
+      "afterDeployment": {
+        "stage": "observe",
+        "paused": false,
+        "remaining": 0,
+        "converted": 0,
+        "humans": 20,
+        "zombies": 2,
+        "elapsed": 0.39999999999999997,
+        "phase": "running",
+        "comic": false,
+        "hint": "村民发现了僵尸，正在逃跑。\n别担心，僵尸会自动追上他们。"
+      }
+    }
+  ],
+  "runtimeErrors": [],
+  "notTested": [
+    "Physical Android and WeChat devices"
+  ]
+}

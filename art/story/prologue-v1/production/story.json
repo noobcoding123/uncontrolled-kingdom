@@ -1,0 +1,233 @@
+{
+  "version": "1.0",
+  "title": "失控王国",
+  "chapter": "序章 · 希望的条件",
+  "readingDirection": "top-to-bottom",
+  "pageSize": {
+    "width": 900,
+    "height": 1600
+  },
+  "artAspect": "2:3",
+  "delivery": "角色参考、四页中文漫画、离线阅读器、待接入的Cocos资源",
+  "openingNote": "开场仅1页；村落预览后、首次放置前播放交易2页；通关后播放1页。不自动翻页，不设置强制倒计时。",
+  "pages": [
+    {
+      "id": "01-exile",
+      "part": "序章 · 前",
+      "title": "被放逐的人",
+      "trigger": "before-village",
+      "footer": "那道声音，叫住了他。",
+      "panels": [
+        {
+          "caption": "奥斯丁大陆 · 黄金帝国",
+          "lines": [
+            {
+              "speaker": "旁白",
+              "text": "同样来自地球，他们成了勇者。",
+              "side": "left"
+            },
+            {
+              "speaker": "勇者",
+              "text": "连召唤都不会。滚吧。",
+              "side": "right"
+            }
+          ]
+        },
+        {
+          "lines": [
+            {
+              "speaker": "召唤师",
+              "text": "我只是……想回家。",
+              "side": "left"
+            }
+          ]
+        },
+        {
+          "lines": [
+            {
+              "speaker": "希望女神",
+              "text": "你想回去吗？我可以帮你。",
+              "side": "right"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "02-bargain",
+      "part": "序章 · 中",
+      "title": "希望的条件",
+      "trigger": "before-first-deployment",
+      "footer": "为了回家，他听了下去。",
+      "panels": [
+        {
+          "lines": [
+            {
+              "speaker": "希望女神",
+              "text": "我是希望女神，如今被封印在这里。",
+              "side": "right"
+            }
+          ]
+        },
+        {
+          "lines": [
+            {
+              "speaker": "希望女神",
+              "text": "拿到帝国国库的勇者之石，解除封印，我就能送你回家。",
+              "side": "right"
+            }
+          ]
+        },
+        {
+          "lines": [
+            {
+              "speaker": "召唤师",
+              "text": "国库？我连城门都进不去。",
+              "side": "left"
+            },
+            {
+              "speaker": "希望女神",
+              "text": "也许，可以先制造一些混乱。",
+              "side": "right"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "03-promise",
+      "part": "序章 · 中",
+      "title": "所有人，都能回来",
+      "trigger": "before-first-deployment",
+      "footer": "两只微弱的召唤物，足够开始。",
+      "panels": [
+        {
+          "lines": [
+            {
+              "speaker": "召唤师",
+              "text": "可村民是无辜的。他们会死。",
+              "side": "left"
+            },
+            {
+              "speaker": "希望女神",
+              "text": "等我恢复力量，就能救回所有人。",
+              "side": "right"
+            }
+          ]
+        },
+        {
+          "lines": [
+            {
+              "speaker": "召唤师",
+              "text": "被感染的、被杀的人……都能复活？",
+              "side": "left"
+            },
+            {
+              "speaker": "希望女神",
+              "text": "所有人。我向你保证。",
+              "side": "right"
+            }
+          ]
+        },
+        {
+          "lines": [
+            {
+              "speaker": "希望女神",
+              "text": "我只能借你一点力量。",
+              "side": "right"
+            },
+            {
+              "speaker": "召唤师",
+              "text": "……好。我答应。但你一定要救回他们。",
+              "side": "left"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "04-aftermath",
+      "part": "序章 · 后",
+      "title": "必须兑现的约定",
+      "trigger": "after-tutorial-win",
+      "footer": "序章完 · 混乱，才刚刚开始",
+      "panels": [
+        {
+          "lines": [
+            {
+              "speaker": "旁白",
+              "text": "湖畔村落，终于安静了。",
+              "side": "left"
+            }
+          ]
+        },
+        {
+          "lines": [
+            {
+              "speaker": "召唤师",
+              "text": "你答应过……会让他们回来。",
+              "side": "left"
+            },
+            {
+              "speaker": "希望女神",
+              "text": "我记得。先拿到勇者之石。",
+              "side": "right"
+            }
+          ]
+        },
+        {
+          "lines": [
+            {
+              "speaker": "召唤师",
+              "text": "那就继续。我必须拿到它。",
+              "side": "left"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "characters": {
+    "hero": {
+      "age": 23,
+      "identity": "地球来的召唤师；名字暂不定",
+      "appearance": "黑色短乱发、深棕眼、瘦削青年；青绿色破旧披肩、兜帽放下、黄铜圆扣；米色V领布衣、深灰裤、旧棕靴、双腕米白布带",
+      "invariants": [
+        "同一张青年脸",
+        "披肩不变蓝或黑",
+        "圆扣不变宝石",
+        "不添加法杖盔甲或武器"
+      ]
+    },
+    "goddess": {
+      "apparentAge": 28,
+      "identity": "希望女神（对玩家展示的身份）",
+      "appearance": "中分银白长发、琥珀金眼、完整细金圆环、高领象牙白长裙与金边、薄纱披肩、椭圆琥珀吊坠、下摆半透明光粒",
+      "invariants": [
+        "温柔可信",
+        "无角无翼无恶魔影子",
+        "不出现邪笑",
+        "保持同一张脸与吊坠"
+      ]
+    }
+  },
+  "continuity": [
+    "主角未在序章获知无法召唤的原因",
+    "女神承诺复活是女神的话，不用旁白当作客观事实",
+    "受害村民不是坏人；和平帝国不改为公开邪恶国家",
+    "在首次感染前完整交代回家与复活承诺",
+    "通关页不显示恶魔真实身份",
+    "两只僵尸与现有引导关卡保持一致"
+  ],
+  "productionOnlySecrets": {
+    "neverShipToPlayer": true,
+    "goddess": "被封印的恶魔，设计相遇并干扰主角原本的召唤能力",
+    "manipulation": "以回家和复活承诺诱导主角取回勇者之石",
+    "unresolved": [
+      "召唤师原本力量的细节",
+      "恶魔真名与封印历史",
+      "复活能力的真实边界",
+      "最终结局"
+    ]
+  }
+}

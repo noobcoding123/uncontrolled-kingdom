@@ -1,0 +1,46 @@
+{
+  "date": "2026-11-22",
+  "method": "Headless Chrome with actual rendered images, responsive layout, mouse and keyboard navigation",
+  "viewports": [
+    {
+      "width": 1100,
+      "height": 1050,
+      "pages": [
+        {
+          "index": 0,
+          "panels": 3,
+          "imageOK": true,
+          "bodyOverflow": false,
+          "speechOverflow": 0
+        }
+      ]
+    },
+    {
+      "width": 393,
+      "height": 852,
+      "pages": [
+        {
+          "index": 0,
+          "panels": 3,
+          "imageOK": true,
+          "bodyOverflow": false,
+          "speechOverflow": 0
+        }
+      ]
+    },
+    {
+      "width": 360,
+      "height": 640,
+      "pages": [
+        {
+          "index": 0,
+          "panels": 3,
+          "imageOK": true,
+          "bodyOverflow": false,
+          "speechOverflow": 0
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

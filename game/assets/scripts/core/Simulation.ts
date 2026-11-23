@@ -29,6 +29,11 @@ export interface Unit extends Point, CombatStats {
   alerted: boolean; path: Point[]; targetId: number | null;
   grabbedBy: number | null; attackElapsed: number; nextDecision: number;
 }
+/** Persistent battlefield remains; separate from live units and ready for a future resurrection system. */
+export interface Remains extends Point {
+  id: number; sourceUnitId: number; sourceKind: UnitKind; createdAt: number;
+  revivable: true; state: 'available';
+}
 export type GameEvent = Point & { id: number } & (
   { type: 'placed' | 'alert' | 'converted' | 'won' } |
   { type: 'hit'; sourceId: number; damage: number; remainingHp: number } |
@@ -127,7 +132,7 @@ export function findPath(blocked: boolean[][], start: Point, goal: Point): Point
 }
 export class Simulation {
   readonly level: LevelData; readonly rules: Rules;
-  units: Unit[] = []; phase: Phase = 'ready'; paused = false; elapsed = 0;
+  units: Unit[] = []; remains: Remains[] = []; phase: Phase = 'ready'; paused = false; elapsed = 0;
   remainingZombies = 0; remainingSkeletons = 0; converted = 0; deadHumans = 0; totalHumans = 0;
   private clock = 0; private accumulator = 0; private nextId = 1; private randomState = 1;
   private events: GameEvent[] = [];
@@ -154,6 +159,7 @@ export class Simulation {
     this.reset();
   }
   reset(seed = this.rules.seed): void {
+    this.remains = [];
     this.units = []; this.phase = 'ready'; this.paused = false; this.elapsed = 0;
     this.clock = 0; this.accumulator = 0; this.converted = 0; this.deadHumans = 0; this.nextId = 1;
     this.rules.seed = seed >>> 0;
@@ -298,6 +304,8 @@ export class Simulation {
       return 'converted';
     }
     // Skeletons and future damage-only allies kill without producing a new unit.
+    this.remains.push({ id: target.id, sourceUnitId: target.id, sourceKind: target.kind,
+      x: target.x, y: target.y, createdAt: this.elapsed, revivable: true, state: 'available' });
     this.units = this.units.filter(unit => unit.id !== target.id); this.deadHumans++;
     this.events.push({ type: 'died', x: target.x, y: target.y, id: target.id, sourceId: attacker.id });
     return 'died';

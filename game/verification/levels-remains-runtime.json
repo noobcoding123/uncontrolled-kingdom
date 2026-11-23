@@ -1,0 +1,98 @@
+{
+  "date": "2026-11-23",
+  "version": "0.7.0",
+  "engine": "Cocos Creator 3.8.6",
+  "method": "Actual Creator preview with real mouse and emulated touch input; phone viewports 393x852 and 360x640 at DPR2. No physical Android or WeChat package test.",
+  "checks": {
+    "typecheck": true,
+    "atlasFrames": 608,
+    "localTests": 53,
+    "releaseTests": 47,
+    "releaseExcludesUnfinishedLocalPlayback": true
+  },
+  "campaign": {
+    "numbering": {
+      "0": "序章 · 湖畔村落",
+      "1": "第一章第一节 · 微风小镇外农场"
+    },
+    "initial1Locked": true,
+    "prologueCompleted": 10,
+    "endingComicToLevelSelect": true,
+    "chapter1UnlockedOnCompletion": true,
+    "saveAfterCompletion": {
+      "version": 1,
+      "completed": [
+        0
+      ]
+    },
+    "reloadOpensLevelSelect": true,
+    "completedPrologueReplayStartsComic": true,
+    "phoneTouchEntersFarm": true
+  },
+  "feedback": {
+    "infectionLethalDamage": "−5",
+    "skeletonLethalDamage": "−10",
+    "lastVillagerLethalLabels": [
+      "−5",
+      "−5"
+    ],
+    "victoryDelaySeconds": 0.9,
+    "damageParent": "CombatFeedback",
+    "independentOfActor": true,
+    "infectionLeavesNoBones": true
+  },
+  "desktopRemains": {
+    "observedKills": 7,
+    "modelRemains": 7,
+    "visualRemains": 7,
+    "deadNpcRemovedFromLiveUnits": true
+  },
+  "mobileDeath": {
+    "deaths": 1,
+    "remains": [
+      {
+        "id": 20,
+        "sourceUnitId": 20,
+        "sourceKind": "farmwoman",
+        "x": 13.5,
+        "y": 36.400000000000006,
+        "createdAt": 3.7999999999999963,
+        "revivable": true,
+        "state": "available"
+      }
+    ],
+    "fatal": [
+      "−10"
+    ],
+    "liveSkeletons": 1
+  },
+  "pausePreservesBones": true,
+  "restart": {
+    "remains": 0,
+    "visualBones": 0,
+    "deaths": 0,
+    "stock": [
+      3,
+      3
+    ],
+    "complete0": true
+  },
+  "futureResurrection": {
+    "dataOnly": true,
+    "revivable": true,
+    "state": "available",
+    "necromancerAdded": false
+  },
+  "runtimeErrors": [],
+  "screenshots": [
+    "lethal-infection.png",
+    "lethal-last-villager.png",
+    "lethal-death.png",
+    "persistent-remains.png",
+    "levels-locked.png",
+    "levels-unlocked.png",
+    "levels-mobile-393.png",
+    "levels-mobile-360.png",
+    "remains-mobile-death.png"
+  ]
+}

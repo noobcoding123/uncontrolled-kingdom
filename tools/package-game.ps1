@@ -1,4 +1,4 @@
-﻿param([string]$OutputName = '失控王国-序章与农场-v0.6.0-Cocos工程.zip')
+﻿param([string]$OutputName = '失控王国-序章与农场-v0.7.0-Cocos工程.zip')
 $ErrorActionPreference = 'Stop'
 $workspaceRoot = Split-Path $PSScriptRoot -Parent
 $gameRoot = Join-Path $workspaceRoot 'game'

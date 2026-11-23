@@ -1,6 +1,6 @@
 {
   "name": "uncontrolled-kingdom-prototype",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "description": "失控王国：Cocos 手游引导关卡",
   "scripts": {

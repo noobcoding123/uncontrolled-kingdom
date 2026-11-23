@@ -6,7 +6,10 @@ export interface LevelData {
 }
 export type UnitKind = 'zombie' | 'farmer' | 'farmwoman';
 export type Phase = 'ready' | 'running' | 'won';
-export type UnitState = 'idle' | 'walk' | 'run' | 'infecting' | 'turning';
+export type UnitState = 'idle' | 'walk' | 'run' | 'attacking' | 'captured';
+export interface CombatStats {
+  hp: number; maxHp: number; attackDamage: number; attackInterval: number; infectsOnKill: boolean;
+}
 /** Sprite rows: north, west, south, east, northwest, northeast, southwest, southeast. */
 export type Direction = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
 export const DIRECTIONS = ['up', 'left', 'down', 'right', 'up-left', 'up-right', 'down-left', 'down-right'] as const;
@@ -17,25 +20,32 @@ export function directionForVector(dx: number, dy: number, previous: Direction =
   const sector = (Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8;
   return ([3, 7, 2, 6, 1, 4, 0, 5] as const)[sector];
 }
-export interface Unit extends Point {
+export interface Unit extends Point, CombatStats {
   id: number; kind: UnitKind; state: UnitState; facing: number;
   direction: Direction;
   alerted: boolean; path: Point[]; targetId: number | null;
-  grabbedBy: number | null; progress: number; nextDecision: number;
+  grabbedBy: number | null; attackElapsed: number; nextDecision: number;
 }
-export interface GameEvent extends Point { type: 'placed' | 'alert' | 'converted' | 'won'; id: number }
+export type GameEvent = Point & { id: number } & (
+  { type: 'placed' | 'alert' | 'converted' | 'won' } |
+  { type: 'hit'; sourceId: number; damage: number; remainingHp: number } |
+  { type: 'died'; sourceId: number }
+);
 export interface Rules {
   initialZombies: number; farmerCount: number; farmwomanCount: number;
   deploymentMinRow: number; detectionRadius: number;
   humanWalkSpeed: number; humanRunSpeed: number; zombieWalkSpeed: number; zombieRunSpeed: number;
-  infectionDuration: number; contactRadius: number; seed: number; humanPositions?: Point[];
+  zombieAttackDamage: number; zombieMaxHp: number; humanMaxHp: number; zombieAttackInterval: number;
+  contactRadius: number; seed: number; humanPositions?: Point[];
   conversionFollowChance: number;
 }
 export const DEFAULT_RULES: Rules = {
   initialZombies: 2, farmerCount: 10, farmwomanCount: 10,
   deploymentMinRow: 20, detectionRadius: 4,
   humanWalkSpeed: 0.8, humanRunSpeed: 2.2, zombieWalkSpeed: 1, zombieRunSpeed: 2.5,
-  infectionDuration: 0.85, contactRadius: 0.6, seed: 20261120,
+  // Two delayed hits at 0.425s and 0.85s preserve the original contact-to-infection duration.
+  zombieAttackDamage: 5, zombieMaxHp: 10, humanMaxHp: 10, zombieAttackInterval: 0.85 / 2,
+  contactRadius: 0.6, seed: 20261120,
   conversionFollowChance: 0.5,
 };
 export const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
@@ -89,7 +99,7 @@ export function findPath(blocked: boolean[][], start: Point, goal: Point): Point
 export class Simulation {
   readonly level: LevelData; readonly rules: Rules;
   units: Unit[] = []; phase: Phase = 'ready'; paused = false; elapsed = 0;
-  remainingZombies = 0; converted = 0; totalHumans = 0;
+  remainingZombies = 0; converted = 0; deadHumans = 0; totalHumans = 0;
   private clock = 0; private accumulator = 0; private nextId = 1; private randomState = 1;
   private events: GameEvent[] = [];
   private escapePlans = new Map<number, { goal: Point; until: number; trail: Point[] }>();
@@ -98,6 +108,9 @@ export class Simulation {
     this.level = level; this.rules = { ...DEFAULT_RULES, ...rules };
     if (this.rules.conversionFollowChance < 0 || this.rules.conversionFollowChance > 1 || !Number.isFinite(this.rules.conversionFollowChance)) {
       throw Error('转化后的跟随概率必须在 0 到 1 之间');
+    }
+    for (const key of ['zombieAttackDamage', 'zombieMaxHp', 'humanMaxHp', 'zombieAttackInterval'] as const) {
+      if (!Number.isFinite(this.rules[key]) || this.rules[key] <= 0) throw Error('战斗数值必须为正数：' + key);
     }
     // Static local clearance: prefer room to turn over lakeshores, trunks and map corners.
     this.openness = level.blocked.map((row, y) => row.map((blocked, x) => {
@@ -112,7 +125,7 @@ export class Simulation {
   }
   reset(seed = this.rules.seed): void {
     this.units = []; this.phase = 'ready'; this.paused = false; this.elapsed = 0;
-    this.clock = 0; this.accumulator = 0; this.converted = 0; this.nextId = 1;
+    this.clock = 0; this.accumulator = 0; this.converted = 0; this.deadHumans = 0; this.nextId = 1;
     this.rules.seed = seed >>> 0;
     this.remainingZombies = this.rules.initialZombies; this.randomState = this.rules.seed; this.events = [];
     this.escapePlans.clear();
@@ -125,7 +138,7 @@ export class Simulation {
     });
   }
   get zombieCount(): number { return this.units.filter(u => u.kind === 'zombie').length; }
-  get humanCount(): number { return this.totalHumans - this.converted; }
+  get humanCount(): number { return this.totalHumans - this.converted - this.deadHumans; }
   drainEvents(): GameEvent[] { const output = this.events; this.events = []; return output; }
   placementError(x: number, y: number): string | null {
     if (this.phase === 'won') return '本关已完成';
@@ -156,7 +169,12 @@ export class Simulation {
   }
   private makeUnit(kind: UnitKind, x: number, y: number): Unit {
     return { id: this.nextId++, kind, x, y, state: 'idle', facing: 1, direction: 2, alerted: false,
-      path: [], targetId: null, grabbedBy: null, progress: 0, nextDecision: 0 };
+      path: [], targetId: null, grabbedBy: null, attackElapsed: 0, nextDecision: 0, ...this.combatStats(kind) };
+  }
+  private combatStats(kind: UnitKind): CombatStats {
+    const zombie = kind === 'zombie', maxHp = zombie ? this.rules.zombieMaxHp : this.rules.humanMaxHp;
+    return { hp: maxHp, maxHp, attackDamage: zombie ? this.rules.zombieAttackDamage : 0,
+      attackInterval: zombie ? this.rules.zombieAttackInterval : 0, infectsOnKill: zombie };
   }
   private random(): number {
     this.randomState = (Math.imul(this.randomState, 1664525) + 1013904223) >>> 0;
@@ -183,31 +201,62 @@ export class Simulation {
     const humans = this.units.filter(u => u.kind !== 'zombie'), zombies = this.units.filter(u => u.kind === 'zombie');
     for (const human of humans) this.updateHuman(human, zombies, dt);
     for (const zombie of zombies) this.updateZombie(zombie, dt);
-    // Commit after contacts, preventing duplicate conversions by simultaneous attackers.
+    // Contacts are assigned before attacks; a target has only one captor, preserving the
+    // original capture behaviour and preventing a crowd from skipping the second hit.
     const conversions: { newborn: Unit; captor: Unit | undefined }[] = [];
     for (const human of humans) {
       if (human.grabbedBy === null) continue;
-      human.progress += dt / this.rules.infectionDuration;
-      if (human.progress < 1) continue;
       const captor = this.units.find(u => u.id === human.grabbedBy);
-      if (captor) { captor.targetId = null; captor.nextDecision = 0; captor.state = 'idle'; }
-      human.kind = 'zombie'; human.state = 'idle'; human.grabbedBy = null; human.progress = 0;
-      human.path = []; human.targetId = null; human.nextDecision = 0; human.alerted = false; this.converted++;
-      this.escapePlans.delete(human.id);
-      conversions.push({ newborn: human, captor });
-      this.events.push({ type: 'converted', x: human.x, y: human.y, id: human.id });
+      if (!captor || captor.hp <= 0 || captor.targetId !== human.id || captor.attackDamage <= 0 ||
+        !Number.isFinite(captor.attackInterval) || captor.attackInterval <= 0 || distance(captor, human) > this.rules.contactRadius + 1e-6) {
+        human.grabbedBy = null; human.state = 'idle'; human.nextDecision = 0;
+        if (captor) captor.attackElapsed = 0;
+        continue;
+      }
+      captor.attackElapsed += dt;
+      while (captor.attackElapsed + 1e-9 >= captor.attackInterval && human.kind !== 'zombie' && human.hp > 0) {
+        // Keep overshoot: rounding each cooldown separately would change attack speed.
+        captor.attackElapsed -= captor.attackInterval;
+        const outcome = this.resolveHit(captor, human);
+        if (outcome === 'converted') conversions.push({ newborn: human, captor });
+        if (outcome !== 'damaged') { this.releaseTarget(captor); break; }
+      }
     }
     // All conversions finish first, so nobody chooses another newly converted unit.
     for (const { newborn, captor } of conversions) {
       if (captor) this.acquireNearestTarget(captor);
       this.assignConvertedTarget(newborn, captor?.targetId ?? null);
     }
-    if (this.totalHumans > 0 && this.converted === this.totalHumans) {
+    if (this.totalHumans > 0 && this.humanCount === 0) {
       this.phase = 'won'; this.events.push({ type: 'won', x: 0, y: 0, id: 0 });
     }
   }
+  /** The lethal hit's source decides the outcome; previous infectious hits do not mark a victim. */
+  private resolveHit(attacker: Unit, target: Unit): 'damaged' | 'converted' | 'died' {
+    const damage = Math.min(target.hp, attacker.attackDamage);
+    target.hp = Math.max(0, target.hp - damage);
+    this.events.push({ type: 'hit', id: target.id, x: target.x, y: target.y,
+      sourceId: attacker.id, damage, remainingHp: target.hp });
+    if (target.hp > 0) return 'damaged';
+    this.escapePlans.delete(target.id);
+    if (attacker.infectsOnKill) {
+      target.kind = 'zombie'; target.state = 'idle'; target.grabbedBy = null; target.attackElapsed = 0;
+      target.path = []; target.targetId = null; target.nextDecision = 0; target.alerted = false;
+      Object.assign(target, this.combatStats('zombie')); // Converted units start with a full zombie profile.
+      this.converted++;
+      this.events.push({ type: 'converted', x: target.x, y: target.y, id: target.id });
+      return 'converted';
+    }
+    // Future damage-only allies use the same attack loop with infectsOnKill=false.
+    this.units = this.units.filter(unit => unit.id !== target.id); this.deadHumans++;
+    this.events.push({ type: 'died', x: target.x, y: target.y, id: target.id, sourceId: attacker.id });
+    return 'died';
+  }
+  private releaseTarget(unit: Unit): void {
+    unit.targetId = null; unit.attackElapsed = 0; unit.nextDecision = 0; unit.state = 'idle'; unit.path = [];
+  }
   private updateHuman(human: Unit, zombies: Unit[], dt: number): void {
-    if (human.grabbedBy !== null) { human.state = 'turning'; human.path = []; return; }
+    if (human.grabbedBy !== null) { human.state = 'captured'; human.path = []; return; }
     const nearest = zombies.reduce<Unit | null>((best, z) => !best || distance(z, human) < distance(best, human) ? z : best, null);
     if (!human.alerted && nearest && distance(nearest, human) <= this.rules.detectionRadius) {
       human.alerted = true; human.nextDecision = 0;
@@ -280,7 +329,7 @@ export class Simulation {
     return true;
   }
   private acquireNearestTarget(zombie: Unit): Unit | undefined {
-    zombie.targetId = null;
+    this.releaseTarget(zombie);
     for (const target of this.availableTargets(zombie)) if (this.assignTarget(zombie, target)) return target;
     zombie.path = []; return undefined;
   }
@@ -299,8 +348,9 @@ export class Simulation {
     if (!this.assignTarget(zombie, shared)) this.acquireNearestTarget(zombie);
   }
   private updateZombie(zombie: Unit, dt: number): void {
+    if (zombie.hp <= 0 || zombie.attackDamage <= 0) { this.releaseTarget(zombie); return; }
     let target = this.units.find(u => u.id === zombie.targetId && u.kind !== 'zombie' && (u.grabbedBy === null || u.grabbedBy === zombie.id));
-    if (target?.grabbedBy === zombie.id) { zombie.state = 'infecting'; return; }
+    if (target?.grabbedBy === zombie.id) { zombie.state = 'attacking'; return; }
     if (!target) target = this.acquireNearestTarget(zombie);
     else if (this.clock >= zombie.nextDecision || !zombie.path.length) {
       zombie.nextDecision = this.clock + 0.35;
@@ -309,8 +359,10 @@ export class Simulation {
     }
     if (!target) { zombie.state = 'idle'; zombie.path = []; return; }
     if (distance(zombie, target) <= this.rules.contactRadius) {
-      target.grabbedBy = zombie.id; target.state = 'turning'; target.path = [];
-      zombie.state = 'infecting'; zombie.path = []; return;
+      target.grabbedBy = zombie.id; target.state = 'captured'; target.path = [];
+      zombie.state = 'attacking'; zombie.attackElapsed = 0; zombie.path = [];
+      zombie.direction = directionForVector(target.x - zombie.x, target.y - zombie.y, zombie.direction);
+      return;
     }
     if (!zombie.path.length) this.setRoute(zombie, target);
     this.move(zombie, target.alerted ? this.rules.zombieRunSpeed : this.rules.zombieWalkSpeed, dt, target.alerted);

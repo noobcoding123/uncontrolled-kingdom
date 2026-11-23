@@ -9,7 +9,10 @@ import { PrologueView } from './PrologueView';
 
 const { ccclass } = _decorator;
 const C = { ink: '#18211E', panel: '#273A32', edge: '#51634E', cream: '#F4E8C5', green: '#B7EB80', gold: '#F4CB70' };
-interface ActorView { node: Node; body: Sprite; alert: Label; progress: Graphics; alertUntil: number }
+interface ActorView {
+  node: Node; body: Sprite; alert: Label; health: Graphics; damage: Label;
+  alertUntil: number; hitUntil: number; attackUntil: number; damageUntil: number;
+}
 
 @ccclass('TutorialController')
 export class TutorialController extends Component {
@@ -217,10 +220,12 @@ export class TutorialController extends Component {
     shadow.fillColor = new Color(18, 28, 22, 75); shadow.ellipse(0, 0, 12, 4); shadow.fill();
     const body = this.sprite(node, 'Body', this.bodyFrames(unit)[0], 64, 64);
     body.node.getComponent(UITransform)!.setAnchorPoint(0.5, 0);
-    const progress = this.node2D('Conversion', node, 40, 6, 0, 42).addComponent(Graphics);
+    const health = this.node2D('Health', node, 40, 6, 0, 48).addComponent(Graphics);
+    const damage = this.label(node, '', 0, 62, 48, 30, 22, '#FFB598');
+    damage.isBold = true; damage.node.active = false;
     const alert = this.label(node, '!', 0, 54, 40, 46, 36, C.gold);
     alert.isBold = true; alert.node.active = false;
-    return { node, body, alert, progress, alertUntil: -1 };
+    return { node, body, alert, health, damage, alertUntil: -1, hitUntil: -1, attackUntil: -1, damageUntil: -1 };
   }
   private bodyFrames(unit: Unit): SpriteFrame[] {
     const action = unit.state === 'run' ? 'run' : unit.state === 'walk' ? 'walk' : 'idle';
@@ -228,6 +233,10 @@ export class TutorialController extends Component {
   }
   private syncActors(): void {
     const model = this.model!;
+    const liveIds = new Set(model.units.map(unit => unit.id));
+    for (const [id, actor] of this.actorViews) if (!liveIds.has(id)) {
+      actor.node.destroy(); this.actorViews.delete(id);
+    }
     const depths: { node: Node; y: number }[] = [...this.treeDepths];
     for (const tree of this.treeDepths) tree.opacity.opacity = model.units.some(unit =>
       Math.abs(unit.x - tree.x) < 1.5 && unit.y < tree.y && unit.y > tree.y - 2.6) ? 155 : 255;
@@ -238,13 +247,20 @@ export class TutorialController extends Component {
       const frames = this.bodyFrames(unit), fps = unit.state === 'run' ? 12 : unit.state === 'walk' ? 7 : 4;
       actor.body.spriteFrame = frames[Math.floor(this.clock * fps + unit.id) % frames.length];
       actor.body.node.getComponent(UITransform)!.setContentSize(64, 64);
-      actor.body.color = unit.state === 'turning' ? new Color(171, 235, 126) : Color.WHITE;
+      actor.body.color = this.clock < actor.hitUntil ? new Color(255, 155, 130) : Color.WHITE;
+      const lunging = this.clock < actor.attackUntil;
+      const dx = [0, -1, 0, 1, -0.7, 0.7, -0.7, 0.7][unit.direction];
+      const dy = [1, 0, -1, 0, 0.7, 0.7, -0.7, -0.7][unit.direction];
+      actor.body.node.setPosition(lunging ? dx * 3 : 0, lunging ? dy * 3 : 0);
       actor.alert.node.active = this.clock < actor.alertUntil && unit.kind !== 'zombie';
       actor.alert.node.setPosition(0, 50 + Math.max(0, 0.8 - (actor.alertUntil - this.clock)) * 16);
-      actor.progress.clear();
-      if (unit.state === 'turning') {
-        actor.progress.fillColor = new Color(24, 33, 30); actor.progress.rect(-18, 0, 36, 5); actor.progress.fill();
-        actor.progress.fillColor = new Color(183, 235, 128); actor.progress.rect(-18, 0, 36 * unit.progress, 5); actor.progress.fill();
+      actor.damage.node.active = this.clock < actor.damageUntil;
+      actor.damage.node.setPosition(0, 62 + Math.max(0, 0.35 - (actor.damageUntil - this.clock)) * 30);
+      actor.health.clear();
+      if (unit.state === 'captured' || unit.hp < unit.maxHp) {
+        actor.health.fillColor = new Color(24, 33, 30); actor.health.rect(-19, -1, 38, 7); actor.health.fill();
+        actor.health.fillColor = unit.kind === 'zombie' ? new Color(183, 235, 128) : new Color(243, 164, 103);
+        actor.health.rect(-18, 0, 36 * Math.max(0, unit.hp / unit.maxHp), 5); actor.health.fill();
       }
       depths.push({ node: actor.node, y: unit.y });
     }
@@ -255,11 +271,20 @@ export class TutorialController extends Component {
     if (!this.model.paused && this.model.phase !== 'won') this.clock += Math.min(dt, 0.25);
     this.model.advance(dt);
     for (const event of this.model.drainEvents()) {
-      if (event.type === 'alert') {
+      if (event.type === 'hit') {
+        const victim = this.actorViews.get(event.id), attacker = this.actorViews.get(event.sourceId);
+        if (victim) {
+          victim.hitUntil = this.clock + 0.12; victim.damageUntil = this.clock + 0.35;
+          victim.damage.string = `−${event.damage}`;
+        }
+        if (attacker) attacker.attackUntil = this.clock + 0.12;
+      } else if (event.type === 'alert') {
         const actor = this.actorViews.get(event.id); if (actor) actor.alertUntil = this.clock + 0.8;
         if (!this.firstAlert) { this.firstAlert = true; this.guideFlow.alerted(); this.prologue.refresh(); }
-      } else if (event.type === 'converted' && !this.firstInfection) {
-        this.firstInfection = true; this.guideFlow.converted(); this.prologue.refresh();
+      } else if (event.type === 'converted') {
+        const actor = this.actorViews.get(event.id);
+        if (actor) { actor.hitUntil = -1; actor.damageUntil = -1; }
+        if (!this.firstInfection) { this.firstInfection = true; this.guideFlow.converted(); this.prologue.refresh(); }
       } else if (event.type === 'won') {
         this.hasWon = true; this.guideFlow.won(); this.prologue.refresh();
         this.prologue.showComic([3], '查看序章结算 →', () => this.showVictory());
@@ -269,7 +294,8 @@ export class TutorialController extends Component {
   }
   private refreshHUD(): void {
     if (!this.model) return;
-    this.progress.string = `感染 ${this.model.converted} / 20     村民 ${this.model.humanCount}     僵尸 ${this.model.zombieCount}`;
+    const deaths = this.model.deadHumans ? `   死亡 ${this.model.deadHumans}` : '';
+    this.progress.string = `感染 ${this.model.converted} / ${this.model.totalHumans}     村民 ${this.model.humanCount}     僵尸 ${this.model.zombieCount}${deaths}`;
     this.inventory.string = String(this.model.remainingZombies);
     this.inventory.color = Color.fromHEX(new Color(), this.model.remainingZombies ? C.cream : C.edge);
     this.placement.node.active = this.selected && this.model.remainingZombies > 0 && this.model.phase !== 'won';
@@ -301,7 +327,8 @@ export class TutorialController extends Component {
     this.modal = this.panel(this.root, 'Victory', 0, 0, 720, 1440, C.ink).node;
     this.modal.addComponent(BlockInputEvents);
     this.label(this.modal, '序章完成 · 第一场混乱', 0, 170, 660, 90, 40, C.green);
-    this.label(this.modal, `20 / 20\n用时 ${Math.ceil(this.model!.elapsed)} 秒`, 0, 45, 500, 120, 30);
+    const result = this.model!.deadHumans ? `感染 ${this.model!.converted} · 死亡 ${this.model!.deadHumans}` : `${this.model!.converted} / ${this.model!.totalHumans}`;
+    this.label(this.modal, `${result}\n用时 ${Math.ceil(this.model!.elapsed)} 秒`, 0, 45, 500, 120, 30);
     this.button(this.modal, '再试一次', 0, -130, 320, 80, () => this.restart());
   }
   private showCredits(): void {

@@ -10,5 +10,5 @@ fs.writeFileSync(path.join(root,`artifacts/test/${name}.cjs`),ts.transpileModule
   compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.CommonJS},
 }).outputText);
 }
-const result=spawnSync(process.execPath,['--test','tests/simulation.test.cjs','tests/prologue.test.cjs'],{cwd:root,stdio:'inherit'});
+const result=spawnSync(process.execPath,['--test','tests/simulation.test.cjs','tests/combat.test.cjs','tests/prologue.test.cjs'],{cwd:root,stdio:'inherit'});
 process.exitCode=result.status ?? 1;

@@ -33,7 +33,7 @@ test('invalid water, trunk, outside-map and locked-zone taps spend no inventory'
   assert.equal(sim.remainingZombies,2);
 });
 test('nearest reachable target is acquired; detection emits exactly one alert and both run',()=>{
-  const sim=small([{x:8.5,y:10.5},{x:14.5,y:10.5}],{humanWalkSpeed:0,infectionDuration:100});
+  const sim=small([{x:8.5,y:10.5},{x:14.5,y:10.5}],{humanWalkSpeed:0,zombieAttackInterval:50});
   assert.equal(sim.deploy(6,10).ok,true);sim.advance(1/30);
   const zombie=sim.units.find(u=>u.kind==='zombie'),human=sim.units[0];
   assert.equal(zombie.targetId,human.id);assert.equal(human.alerted,true);
@@ -129,7 +129,7 @@ test('escape routes leave a dead end and never cross its blocked corners',()=>{
   assert.ok(human.y>6,'villager hid at the closed end instead of taking the exit');
 });
 function firstConversion(extra={},positions=[{x:10.5,y:10.5},{x:13.5,y:10.5},{x:10.5,y:15.5},{x:3.5,y:10.5}]){
-  const sim=small(positions,{humanWalkSpeed:0,humanRunSpeed:0,infectionDuration:0.1,...extra});
+  const sim=small(positions,{humanWalkSpeed:0,humanRunSpeed:0,zombieAttackInterval:0.05,...extra});
   sim.deploy(9,10);const captor=sim.units.at(-1),newborn=sim.units[0];
   for(let i=0;i<150&&sim.converted===0;i++)sim.advance(1/30);
   assert.equal(newborn.kind,'zombie');assert.ok(captor.targetId);assert.ok(newborn.targetId);
@@ -157,7 +157,7 @@ test('default conversion choices statistically split 50/50 and use different alt
 });
 test('when only one reachable NPC remains, both branches fall back to that NPC',()=>{
   const level=openMap(12,12);for(let y=0;y<12;y++)level.blocked[y][5]=true;
-  const sim=new Simulation(level,{farmerCount:3,farmwomanCount:0,humanPositions:[{x:2.5,y:2.5},{x:2.5,y:8.5},{x:8.5,y:2.5}],deploymentMinRow:0,humanWalkSpeed:0,humanRunSpeed:0,infectionDuration:0.1,conversionFollowChance:0});
+  const sim=new Simulation(level,{farmerCount:3,farmwomanCount:0,humanPositions:[{x:2.5,y:2.5},{x:2.5,y:8.5},{x:8.5,y:2.5}],deploymentMinRow:0,humanWalkSpeed:0,humanRunSpeed:0,zombieAttackInterval:0.05,conversionFollowChance:0});
   sim.deploy(1,2);for(let i=0;i<150&&sim.converted===0;i++)sim.advance(1/30);
   assert.equal(sim.units[0].kind,'zombie');assert.equal(sim.units[0].targetId,sim.units[1].id);
   assert.equal(sim.units.at(-1).targetId,sim.units[1].id);

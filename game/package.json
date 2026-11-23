@@ -1,7 +1,9 @@
 {
   "name": "uncontrolled-kingdom",
   "uuid": "8902d6f8-223c-4dd7-b779-38b0df86ba15",
-  "creator": {"version": "3.8.6"},
-  "version": "0.4.0",
+  "creator": {
+    "version": "3.8.6"
+  },
+  "version": "0.4.1",
   "description": "失控王国 · 美漫序章与希望女神操作引导"
 }

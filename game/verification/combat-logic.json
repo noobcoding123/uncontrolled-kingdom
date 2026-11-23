@@ -1,0 +1,34 @@
+{
+  "date": "2026-11-23",
+  "version": "0.4.1",
+  "method": "TypeScript check and automated fixed-step simulation tests; engine visual verification pending Cocos account login",
+  "stats": {
+    "zombie": { "hp": 10, "attackDamage": 5, "attackIntervalSeconds": 0.425, "infectsOnKill": true },
+    "farmer": { "hp": 10, "attackDamage": 0, "infectsOnKill": false },
+    "farmwoman": { "hp": 10, "attackDamage": 0, "infectsOnKill": false }
+  },
+  "timing": {
+    "designContactDurationSeconds": 0.85,
+    "simulationHz": 30,
+    "firstHitAtCaptureStep": 13,
+    "secondHitAtCaptureStep": 26,
+    "matchesLegacyConversionStep": true,
+    "hpAfterHits": [5, 0],
+    "convertedZombieHp": 10
+  },
+  "checks": {
+    "farmerAndFarmwomanTwoHits": true,
+    "damageAndHpControlHitCount": true,
+    "damageOnlyKillRemovesVictim": true,
+    "lethalSourceDecidesConversion": true,
+    "priorWoundsSurviveAttackerChange": true,
+    "singleCaptorPreventsDoubleResolution": true,
+    "pauseAnd30Or60FpsEquivalent": true,
+    "resetClearsCombatState": true,
+    "fiveSeedsCompleteTutorial": true,
+    "originalCharacterAtlasesPreserved": true
+  },
+  "releaseLogicTestsPassed": 31,
+  "localIntegrationTestsPassedIncludingExistingPlaybackWork": 37,
+  "notTested": ["Cocos runtime visuals pending user login", "Physical Android or WeChat device"]
+}

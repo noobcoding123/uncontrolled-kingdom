@@ -1,0 +1,598 @@
+{
+  "date": "2026-11-23",
+  "version": "0.6.0",
+  "engine": "Cocos Creator 3.8.6",
+  "method": "Actual Creator preview with real mouse/touch events; normal 1x gameplay, passive hit audit. Existing local playback UI remains present during integration testing.",
+  "stats": {
+    "zombie": {
+      "hp": 10,
+      "damage": 5,
+      "interval": 0.425,
+      "runSpeed": 3.75,
+      "runOnly": true
+    },
+    "skeleton": {
+      "hp": 5,
+      "damage": 10,
+      "interval": 0.425,
+      "runSpeed": 3.75,
+      "infectsOnKill": false
+    },
+    "villager": {
+      "hp": 10,
+      "damage": 0,
+      "walkSpeed": 1.2,
+      "runSpeed": 3.3
+    }
+  },
+  "guide": {
+    "initial": {
+      "stage": "farm-arrival",
+      "text": "这里是离我们最近的微风小镇。\n眼前这片农场，就在小镇外。",
+      "paused": true,
+      "stock": [
+        3,
+        3
+      ],
+      "skeletonInventory": "锁",
+      "unlocked": false
+    },
+    "accepted": {
+      "stage": "select",
+      "paused": false,
+      "unlocked": true,
+      "label": "3",
+      "stocks": [
+        3,
+        3
+      ]
+    }
+  },
+  "afterSixDeployments": {
+    "stocks": [
+      0,
+      0
+    ],
+    "skeletons": [
+      {
+        "hp": 5,
+        "attack": 10,
+        "infects": false
+      },
+      {
+        "hp": 5,
+        "attack": 10,
+        "infects": false
+      },
+      {
+        "hp": 5,
+        "attack": 10,
+        "infects": false
+      }
+    ],
+    "inventory": [
+      "0",
+      "0"
+    ]
+  },
+  "placements": [
+    {
+      "kind": "skeleton",
+      "x": 2.5,
+      "y": 54.5,
+      "d": 1.5342135623731012
+    },
+    {
+      "kind": "skeleton",
+      "x": 6.5,
+      "y": 52.5,
+      "d": 1.5074025759033407
+    },
+    {
+      "kind": "skeleton",
+      "x": 7.5,
+      "y": 55.5,
+      "d": 1.511822080973869
+    },
+    {
+      "kind": "zombie",
+      "x": 46.5,
+      "y": 55.5,
+      "d": 1.5067846561470066
+    },
+    {
+      "kind": "zombie",
+      "x": 32.5,
+      "y": 57.5,
+      "d": 1.487741490179069
+    },
+    {
+      "kind": "zombie",
+      "x": 43.5,
+      "y": 57.5,
+      "d": 1.6370306839477704
+    }
+  ],
+  "victory": {
+    "phase": "won",
+    "converted": 15,
+    "killed": 5,
+    "skeletons": 3,
+    "zombies": 18,
+    "elapsed": 54.03,
+    "result": [
+      "第一章第一节 · 农场陷入混乱",
+      "感染 15 · 死亡 5\n实际用时 55 秒",
+      "再试一次"
+    ]
+  },
+  "combatAudit": {
+    "hits": [
+      {
+        "type": "hit",
+        "id": 7,
+        "x": 6.949927277535052,
+        "y": 54.60014544492989,
+        "sourceId": 23,
+        "damage": 10,
+        "remainingHp": 0,
+        "kind": "skeleton",
+        "time": 0.7999999999999999
+      },
+      {
+        "type": "hit",
+        "id": 6,
+        "x": 34.07000000000001,
+        "y": 56.5,
+        "sourceId": 26,
+        "damage": 5,
+        "remainingHp": 5,
+        "kind": "zombie",
+        "time": 4.133333333333328
+      },
+      {
+        "type": "hit",
+        "id": 5,
+        "x": 13.5,
+        "y": 47.28,
+        "sourceId": 21,
+        "damage": 10,
+        "remainingHp": 0,
+        "kind": "skeleton",
+        "time": 4.366666666666661
+      },
+      {
+        "type": "hit",
+        "id": 6,
+        "x": 34.07000000000001,
+        "y": 56.5,
+        "sourceId": 26,
+        "damage": 5,
+        "remainingHp": 0,
+        "kind": "zombie",
+        "time": 4.56666666666666
+      },
+      {
+        "type": "hit",
+        "id": 12,
+        "x": 15.290000000000006,
+        "y": 57.5,
+        "sourceId": 25,
+        "damage": 5,
+        "remainingHp": 5,
+        "kind": "zombie",
+        "time": 5.633333333333323
+      },
+      {
+        "type": "hit",
+        "id": 12,
+        "x": 15.290000000000006,
+        "y": 57.5,
+        "sourceId": 25,
+        "damage": 5,
+        "remainingHp": 0,
+        "kind": "zombie",
+        "time": 6.066666666666655
+      },
+      {
+        "type": "hit",
+        "id": 14,
+        "x": 13.5,
+        "y": 37.94,
+        "sourceId": 23,
+        "damage": 10,
+        "remainingHp": 0,
+        "kind": "skeleton",
+        "time": 9.099999999999978
+      },
+      {
+        "type": "hit",
+        "id": 19,
+        "x": 22.5,
+        "y": 46.83,
+        "sourceId": 21,
+        "damage": 10,
+        "remainingHp": 0,
+        "kind": "skeleton",
+        "time": 12.366666666666633
+      },
+      {
+        "type": "hit",
+        "id": 4,
+        "x": 37.00806504495006,
+        "y": 33.25403252247503,
+        "sourceId": 24,
+        "damage": 5,
+        "remainingHp": 5,
+        "kind": "zombie",
+        "time": 12.5333333333333
+      },
+      {
+        "type": "hit",
+        "id": 11,
+        "x": 27.17,
+        "y": 57.5,
+        "sourceId": 12,
+        "damage": 5,
+        "remainingHp": 5,
+        "kind": "zombie",
+        "time": 12.833333333333298
+      },
+      {
+        "type": "hit",
+        "id": 4,
+        "x": 37.00806504495006,
+        "y": 33.25403252247503,
+        "sourceId": 24,
+        "damage": 5,
+        "remainingHp": 0,
+        "kind": "zombie",
+        "time": 12.966666666666631
+      },
+      {
+        "type": "hit",
+        "id": 11,
+        "x": 27.17,
+        "y": 57.5,
+        "sourceId": 12,
+        "damage": 5,
+        "remainingHp": 0,
+        "kind": "zombie",
+        "time": 13.26666666666663
+      },
+      {
+        "type": "hit",
+        "id": 2,
+        "x": 14.719999999999999,
+        "y": 54.5,
+        "sourceId": 22,
+        "damage": 10,
+        "remainingHp": 0,
+        "kind": "skeleton",
+        "time": 13.699999999999962
+      },
+      {
+        "type": "hit",
+        "id": 16,
+        "x": 25.5,
+        "y": 58.28,
+        "sourceId": 12,
+        "damage": 5,
+        "remainingHp": 5,
+        "kind": "zombie",
+        "time": 16.9
+      },
+      {
+        "type": "hit",
+        "id": 16,
+        "x": 25.5,
+        "y": 58.28,
+        "sourceId": 12,
+        "damage": 5,
+        "remainingHp": 0,
+        "kind": "zombie",
+        "time": 17.333333333333353
+      },
+      {
+        "type": "hit",
+        "id": 13,
+        "x": 45.5,
+        "y": 38.92999999999999,
+        "sourceId": 6,
+        "damage": 5,
+        "remainingHp": 5,
+        "kind": "zombie",
+        "time": 17.76666666666671
+      },
+      {
+        "type": "hit",
+        "id": 13,
+        "x": 45.5,
+        "y": 38.92999999999999,
+        "sourceId": 6,
+        "damage": 5,
+        "remainingHp": 0,
+        "kind": "zombie",
+        "time": 18.200000000000063
+      },
+      {
+        "type": "hit",
+        "id": 10,
+        "x": 36.365243249442955,
+        "y": 56.2368551480544,
+        "sourceId": 26,
+        "damage": 5,
+        "remainingHp": 5,
+        "kind": "zombie",
+        "time": 19.066666666666773
+      },
+      {
+        "type": "hit",
+        "id": 10,
+        "x": 36.365243249442955,
+        "y": 56.2368551480544,
+        "sourceId": 26,
+        "damage": 5,
+        "remainingHp": 0,
+        "kind": "zombie",
+        "time": 19.500000000000128
+      },
+      {
+        "type": "hit",
+        "id": 20,
+        "x": 31.72,
+        "y": 38.5,
+        "sourceId": 4,
+        "damage": 5,
+        "remainingHp": 5,
+        "kind": "zombie",
+        "time": 24.60000000000038
+      },
+      {
+        "type": "hit",
+        "id": 20,
+        "x": 31.72,
+        "y": 38.5,
+        "sourceId": 4,
+        "damage": 5,
+        "remainingHp": 0,
+        "kind": "zombie",
+        "time": 25.033333333333736
+      },
+      {
+        "type": "hit",
+        "id": 1,
+        "x": 22.176177906553594,
+        "y": 24.498111583982652,
+        "sourceId": 25,
+        "damage": 5,
+        "remainingHp": 5,
+        "kind": "zombie",
+        "time": 26.566666666667146
+      },
+      {
+        "type": "hit",
+        "id": 1,
+        "x": 22.176177906553594,
+        "y": 24.498111583982652,
+        "sourceId": 25,
+        "damage": 5,
+        "remainingHp": 0,
+        "kind": "zombie",
+        "time": 27.0000000000005
+      },
+      {
+        "type": "hit",
+        "id": 9,
+        "x": 23.5,
+        "y": 13.719999999999999,
+        "sourceId": 26,
+        "damage": 5,
+        "remainingHp": 5,
+        "kind": "zombie",
+        "time": 35.30000000000056
+      },
+      {
+        "type": "hit",
+        "id": 15,
+        "x": 17.83,
+        "y": 6.5,
+        "sourceId": 25,
+        "damage": 5,
+        "remainingHp": 5,
+        "kind": "zombie",
+        "time": 35.30000000000056
+      },
+      {
+        "type": "hit",
+        "id": 9,
+        "x": 23.5,
+        "y": 13.719999999999999,
+        "sourceId": 26,
+        "damage": 5,
+        "remainingHp": 0,
+        "kind": "zombie",
+        "time": 35.73333333333387
+      },
+      {
+        "type": "hit",
+        "id": 15,
+        "x": 17.83,
+        "y": 6.5,
+        "sourceId": 25,
+        "damage": 5,
+        "remainingHp": 0,
+        "kind": "zombie",
+        "time": 35.73333333333387
+      },
+      {
+        "type": "hit",
+        "id": 17,
+        "x": 2.5,
+        "y": 6.15,
+        "sourceId": 16,
+        "damage": 5,
+        "remainingHp": 5,
+        "kind": "zombie",
+        "time": 36.46666666666716
+      },
+      {
+        "type": "hit",
+        "id": 17,
+        "x": 2.5,
+        "y": 6.15,
+        "sourceId": 16,
+        "damage": 5,
+        "remainingHp": 0,
+        "kind": "zombie",
+        "time": 36.90000000000047
+      },
+      {
+        "type": "hit",
+        "id": 8,
+        "x": 37.5,
+        "y": 4.61,
+        "sourceId": 1,
+        "damage": 5,
+        "remainingHp": 5,
+        "kind": "zombie",
+        "time": 41.66666666666686
+      },
+      {
+        "type": "hit",
+        "id": 8,
+        "x": 37.5,
+        "y": 4.61,
+        "sourceId": 1,
+        "damage": 5,
+        "remainingHp": 0,
+        "kind": "zombie",
+        "time": 42.10000000000017
+      },
+      {
+        "type": "hit",
+        "id": 3,
+        "x": 3.1599999999999993,
+        "y": 30.5,
+        "sourceId": 16,
+        "damage": 5,
+        "remainingHp": 5,
+        "kind": "zombie",
+        "time": 44.233333333333384
+      },
+      {
+        "type": "hit",
+        "id": 3,
+        "x": 3.1599999999999993,
+        "y": 30.5,
+        "sourceId": 16,
+        "damage": 5,
+        "remainingHp": 0,
+        "kind": "zombie",
+        "time": 44.66666666666669
+      },
+      {
+        "type": "hit",
+        "id": 18,
+        "x": 25.5,
+        "y": 43.92999999999999,
+        "sourceId": 9,
+        "damage": 5,
+        "remainingHp": 5,
+        "kind": "zombie",
+        "time": 53.59999999999952
+      },
+      {
+        "type": "hit",
+        "id": 18,
+        "x": 25.5,
+        "y": 43.92999999999999,
+        "sourceId": 9,
+        "damage": 5,
+        "remainingHp": 0,
+        "kind": "zombie",
+        "time": 54.03333333333283
+      }
+    ],
+    "deaths": 5,
+    "converted": 15,
+    "zombieWalkSamples": 0,
+    "friendlyTargets": 0
+  },
+  "restart": {
+    "stocks": [
+      3,
+      3
+    ],
+    "units": 20,
+    "stage": "select",
+    "unlocked": true,
+    "converted": 0,
+    "dead": 0
+  },
+  "mobile": {
+    "deviceScaleFactor": 2,
+    "cases": [
+      {
+        "size": {
+          "width": 393,
+          "height": 852
+        },
+        "dialogueBlocksGameplay": true,
+        "invalidPlacementPreservesStock": true,
+        "placed": {
+          "stocks": [
+            2,
+            2
+          ],
+          "selected": "zombie",
+          "skeletons": 1,
+          "labels": [
+            "2",
+            "2"
+          ]
+        }
+      },
+      {
+        "size": {
+          "width": 360,
+          "height": 640
+        },
+        "dialogueBlocksGameplay": true,
+        "invalidPlacementPreservesStock": true,
+        "placed": {
+          "stocks": [
+            2,
+            2
+          ],
+          "selected": "zombie",
+          "skeletons": 1,
+          "labels": [
+            "2",
+            "2"
+          ]
+        }
+      }
+    ]
+  },
+  "checks": {
+    "dialoguePausesWorld": true,
+    "skeletonLockedBeforeGift": true,
+    "stocksIndependent": true,
+    "skeletonOneHitKill": true,
+    "skeletonDoesNotInfect": true,
+    "undeadNeverAttackAllies": true,
+    "zombiesNeverWalk": true,
+    "allEnemyDeathsOrConversionsResolveVictory": true,
+    "resetRefillsThreeAndThree": true
+  },
+  "logicTests": 41,
+  "localIntegrationTestsIncludingPlayback": 47,
+  "atlasFramesChecked": 608,
+  "runtimeErrors": [],
+  "phoneErrors": [],
+  "notTested": [
+    "Physical Android device",
+    "WeChat SDK/device"
+  ]
+}

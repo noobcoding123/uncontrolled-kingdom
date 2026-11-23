@@ -43,16 +43,16 @@ test('nearest reachable target is acquired; detection emits exactly one alert an
   assert.ok(DEFAULT_RULES.zombieRunSpeed>DEFAULT_RULES.humanRunSpeed);
   assert.ok(DEFAULT_RULES.zombieRunSpeed/DEFAULT_RULES.humanRunSpeed<1.2);
 });
-test('outside detection radius: NPC remains calm and zombie approaches at walking speed',()=>{
+test('outside detection radius: NPC remains calm but zombie still runs',()=>{
   const sim=small([{x:12.5,y:10.5}],{humanWalkSpeed:0});sim.deploy(2,10);sim.advance(1/30);
-  assert.equal(sim.units[0].alerted,false);assert.equal(sim.units.at(-1).state,'walk');
+  assert.equal(sim.units[0].alerted,false);assert.equal(sim.units.at(-1).state,'run');
   assert.equal(sim.drainEvents().filter(e=>e.type==='alert').length,0);
 });
 test('running displacement matches configured speeds; escape increases separation from the original threat',()=>{
   const sim=small([{x:10.5,y:10.5}],{humanWalkSpeed:0});sim.deploy(7,10);
   const human=sim.units[0],zombie=sim.units[1],h0={...human},z0={...zombie};sim.advance(1/30);
-  assert.ok(Math.abs(distance(human,h0)-2.2/30)<1e-6);
-  assert.ok(Math.abs(distance(zombie,z0)-2.5/30)<1e-6);
+  assert.ok(Math.abs(distance(human,h0)-3.3/30)<1e-6);
+  assert.ok(Math.abs(distance(zombie,z0)-3.75/30)<1e-6);
   assert.ok(distance(human,z0)>distance(h0,z0));
 });
 test('path goes around water and does not select a nearer unreachable NPC',()=>{
@@ -81,7 +81,7 @@ test('walking and running select all eight direction rows at equal world speed',
     const unit=sim.units[0];unit.path=[{x:10.5+dx,y:10.5+dy}];unit.nextDecision=Infinity;
     unit.alerted=running;
     sim.advance(1/30);assert.equal(unit.direction,direction);assert.equal(unit.state,running?'run':'walk');
-    assert.ok(Math.abs(distance(unit,{x:10.5,y:10.5})-(running?2.2:0.8)/30)<1e-8);
+    assert.ok(Math.abs(distance(unit,{x:10.5,y:10.5})-(running?3.3:1.2)/30)<1e-8);
   }
 });
 test('facing uses 22.5 degree boundaries and keeps its facing when stopped',()=>{
@@ -109,7 +109,7 @@ test('A* uses the shortest diagonal route but cannot slip between blocked corner
 });
 test('panicked villagers leave all four corners and keep moving into open ground',()=>{
   for(const [x,y,zx,zy] of [[0.5,0.5,3.5,3.5],[19.5,0.5,16.5,3.5],[0.5,19.5,3.5,16.5],[19.5,19.5,16.5,16.5]]){
-    const sim=small([{x,y}],{humanWalkSpeed:0,zombieWalkSpeed:0,zombieRunSpeed:0,detectionRadius:5});
+    const sim=small([{x,y}],{humanWalkSpeed:0,zombieRunSpeed:0,detectionRadius:5});
     sim.deploy(zx,zy);let still=0,maxStill=0,travel=0;const human=sim.units[0];
     let last={...human};
     advance(sim,12,()=>{const moved=distance(human,last);travel+=moved;still=moved<1e-6?still+1:0;maxStill=Math.max(maxStill,still);last={...human};});
@@ -123,7 +123,7 @@ test('panicked villagers leave all four corners and keep moving into open ground
 test('escape routes leave a dead end and never cross its blocked corners',()=>{
   const level=openMap(12,12);
   for(let y=0;y<7;y++){level.blocked[y][3]=true;level.blocked[y][7]=true;}
-  const sim=new Simulation(level,{farmerCount:1,farmwomanCount:0,humanPositions:[{x:5.5,y:0.5}],deploymentMinRow:0,zombieWalkSpeed:0,zombieRunSpeed:0,humanWalkSpeed:0,detectionRadius:12});
+  const sim=new Simulation(level,{farmerCount:1,farmwomanCount:0,humanPositions:[{x:5.5,y:0.5}],deploymentMinRow:0,zombieRunSpeed:0,humanWalkSpeed:0,detectionRadius:12});
   sim.deploy(1,2);const human=sim.units[0];
   advance(sim,12,()=>assert.ok(isWalkable(level.blocked,human.x,human.y)));
   assert.ok(human.y>6,'villager hid at the closed end instead of taking the exit');
@@ -140,7 +140,7 @@ test('converted zombies follow or split once, then keep the chosen target across
     const {sim,captor,newborn}=firstConversion({conversionFollowChance});
     assert.equal(newborn.targetId===captor.targetId,conversionFollowChance===1);
     const target=newborn.targetId;
-    sim.rules.zombieWalkSpeed=0;sim.rules.zombieRunSpeed=0;
+    sim.rules.zombieRunSpeed=0;
     advance(sim,2);assert.equal(newborn.targetId,target,'path refresh erased the branch choice');
   }
 });

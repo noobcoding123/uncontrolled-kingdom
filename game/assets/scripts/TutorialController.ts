@@ -3,7 +3,7 @@ import {
   Graphics, JsonAsset, Label, Layers, Mask, Node, Rect, ResolutionPolicy, resources,
   Size, Sprite, SpriteFrame, Texture2D, UIOpacity, UITransform, Vec3, view, isValid, director,
 } from 'cc';
-import { Simulation, LevelData, Unit, DIRECTIONS } from './core/Simulation';
+import { Simulation, LevelData, Unit, DIRECTIONS, SummonKind, isFriendly } from './core/Simulation';
 import { PrologueFlow } from './core/PrologueFlow';
 import { PrologueView } from './PrologueView';
 import { FarmMapView, FARM_PROP_KINDS } from './FarmMapView';
@@ -28,6 +28,10 @@ export class TutorialController extends Component {
   private inventory!: Label;
   private pauseText!: Label;
   private slotBorder!: Graphics;
+  private selectedKind: SummonKind = 'zombie';
+  private skeletonInventory: Label | null = null;
+  private skeletonBorder: Graphics | null = null;
+  private skeletonIcon: Sprite | null = null;
   private modal: Node | null = null;
   private model: Simulation | null = null;
   private frames = new Map<string, SpriteFrame[]>();
@@ -69,7 +73,7 @@ export class TutorialController extends Component {
     const farm = this.initialLevel === 'farm';
     const paths = ['map/ground', 'map/tree', 'story/prologue-v2/hope-goddess', 'story/prologue-v2/01-exile',
       ...(farm ? ['map/farm/ground', 'map/farm/minimap', ...FARM_PROP_KINDS.map(kind => 'map/farm/' + kind)] : []),
-      ...['farmer','farmwoman','zombie'].flatMap(kind => ['idle','walk','run'].map(action => `characters/${kind}/${action}`))];
+      ...['farmer','farmwoman','zombie', ...(farm ? ['skeleton'] : [])].flatMap(kind => ['idle','walk','run'].map(action => `characters/${kind}/${action}`))];
     const [level, textures] = await Promise.all([
       new Promise<LevelData>((resolve, reject) => resources.load(farm ? 'data/breezewind-farm' : 'data/meadow-lake', JsonAsset,
         (error, asset) => error ? reject(error) : resolve(asset.json as LevelData))),
@@ -97,10 +101,10 @@ export class TutorialController extends Component {
         }));
     });
     this.model = new Simulation(level, { seed: this.newRoundSeed(),
-      ...(farm ? { farmerCount: 10, farmwomanCount: 10, deploymentMinRow: 48 } : {}) });
-    if (farm) this.guideFlow.restart();
+      ...(farm ? { farmerCount: 10, farmwomanCount: 10, deploymentMinRow: 48, initialZombies: 3, initialSkeletons: 3 } : {}) });
+    this.guideFlow = new PrologueFlow(farm ? 'farm' : 'tutorial');
     this.buildUI(); this.syncActors(); this.refreshHUD();
-    if (farm) { this.hint.string = '拖动画面，或拖动右上角小地图的金色视野框。'; return; }
+    if (farm) { this.model.paused = this.guideFlow.hasDialogue; return; }
     this.model.paused = true;
     this.prologue.showComic([0], '前往湖畔村落 →', () => {
       this.model!.paused = this.guideFlow.hasDialogue; this.prologue.refresh(); this.refreshHUD();
@@ -175,19 +179,23 @@ export class TutorialController extends Component {
       const outline = this.node2D('Outline', slot.node, 104, 104).addComponent(Graphics);
       outline.strokeColor = Color.fromHEX(new Color(), C.edge); outline.lineWidth = 4;
       outline.rect(-50, -50, 100, 100); outline.stroke();
-      if (i === 0) {
-        this.slotBorder = outline;
-        this.sprite(slot.node, 'ZombieIcon', this.frames.get('characters/zombie/idle/2')![0], 80, 80, 0, 4);
-        this.inventory = this.label(slot.node, '2', 32, -32, 32, 32, 26);
+      if (i === 0 || (farm && i === 1)) {
+        const kind: SummonKind = i === 0 ? 'zombie' : 'skeleton';
+        const icon = this.sprite(slot.node, kind === 'zombie' ? 'ZombieIcon' : 'SkeletonIcon', this.frames.get(`characters/${kind}/idle/2`)![0], 80, 80, 0, 4);
+        const inventory = this.label(slot.node, String(model.stock(kind)), 32, -32, 32, 32, 26);
+        if (kind === 'zombie') { this.slotBorder = outline; this.inventory = inventory; }
+        else { this.skeletonBorder = outline; this.skeletonInventory = inventory; this.skeletonIcon = icon; }
         slot.node.on(Node.EventType.TOUCH_END, () => {
           if (this.prologue.busy || this.model!.paused || this.guideFlow.hasDialogue) return;
-          this.guideFlow.selectZombie(); this.selected = true;
+          if (kind === 'skeleton' && !this.guideFlow.skeletonUnlocked) return;
+          this.guideFlow.selectSummon(kind); this.selected = true; this.selectedKind = kind;
           this.prologue.refresh(); this.refreshHUD();
         });
       } else this.label(slot.node, '—', 0, 0, 80, 80, 26, C.edge);
     }
     this.label(this.root, '僵尸', -232, -688, 104, 32, 22, C.green);
-    this.label(this.root, `感染全部 ${model.totalHumans} 名村民`, 58, -688, 430, 32, 22);
+    if (farm) this.label(this.root, '骷髅兵', -116, -688, 104, 32, 22, C.green);
+    this.label(this.root, farm ? `制造混乱 · 清除 ${model.totalHumans} 名村民` : `感染全部 ${model.totalHumans} 名村民`, farm ? 130 : 58, -688, farm ? 360 : 430, 32, farm ? 20 : 22);
     this.selected = false;
     this.prologue = new PrologueView(this.root, this.guideFlow,
       this.frames.get('story/prologue-v2/hope-goddess')![0], id => this.loadStoryFrame(id), () => this.advanceGuide());
@@ -228,10 +236,10 @@ export class TutorialController extends Component {
   private deployAt(x: number, y: number): void {
     if (!this.model || this.prologue.busy || this.model.paused) return;
     if (!this.selected || !this.guideFlow.canDeploy) {
-      this.hint.string = '先点击下方发光的僵尸头像，\n选中后再点击绿色空地。'; return;
+      this.hint.string = this.farmMap ? '先点击下方兵种头像，\n选中后再点击绿色空地。' : '先点击下方发光的僵尸头像，\n选中后再点击绿色空地。'; return;
     }
-    const result = this.model.deploy(x, y);
-    if (result.ok) { this.guideFlow.deployed(this.model.remainingZombies); this.prologue.refresh(); }
+    const result = this.model.deploy(x, y, this.selectedKind);
+    if (result.ok) { this.guideFlow.deployed(this.model.remainingSummons); this.prologue.refresh(); }
     else this.hint.string = result.reason! + '\n请选地图下方的绿色空地。';
     this.syncActors(); this.refreshHUD();
   }
@@ -265,7 +273,7 @@ export class TutorialController extends Component {
       let actor = this.actorViews.get(unit.id);
       if (!actor) { actor = this.createActor(unit); this.actorViews.set(unit.id, actor); }
       actor.node.setPosition(unit.x * 32 - 320, 480 - unit.y * 32);
-      const frames = this.bodyFrames(unit), fps = unit.state === 'run' ? 12 : unit.state === 'walk' ? 7 : 4;
+      const frames = this.bodyFrames(unit), fps = unit.state === 'run' ? 18 : unit.state === 'walk' ? 10.5 : 4;
       actor.body.spriteFrame = frames[Math.floor(this.clock * fps + unit.id) % frames.length];
       actor.body.node.getComponent(UITransform)!.setContentSize(64, 64);
       actor.body.color = this.clock < actor.hitUntil ? new Color(255, 155, 130) : Color.WHITE;
@@ -273,14 +281,14 @@ export class TutorialController extends Component {
       const dx = [0, -1, 0, 1, -0.7, 0.7, -0.7, 0.7][unit.direction];
       const dy = [1, 0, -1, 0, 0.7, 0.7, -0.7, -0.7][unit.direction];
       actor.body.node.setPosition(lunging ? dx * 3 : 0, lunging ? dy * 3 : 0);
-      actor.alert.node.active = this.clock < actor.alertUntil && unit.kind !== 'zombie';
+      actor.alert.node.active = this.clock < actor.alertUntil && !isFriendly(unit);
       actor.alert.node.setPosition(0, 50 + Math.max(0, 0.8 - (actor.alertUntil - this.clock)) * 16);
       actor.damage.node.active = this.clock < actor.damageUntil;
       actor.damage.node.setPosition(0, 62 + Math.max(0, 0.35 - (actor.damageUntil - this.clock)) * 30);
       actor.health.clear();
       if (unit.state === 'captured' || unit.hp < unit.maxHp) {
         actor.health.fillColor = new Color(24, 33, 30); actor.health.rect(-19, -1, 38, 7); actor.health.fill();
-        actor.health.fillColor = unit.kind === 'zombie' ? new Color(183, 235, 128) : new Color(243, 164, 103);
+        actor.health.fillColor = isFriendly(unit) ? new Color(183, 235, 128) : new Color(243, 164, 103);
         actor.health.rect(-18, 0, 36 * Math.max(0, unit.hp / unit.maxHp), 5); actor.health.fill();
       }
       depths.push({ node: actor.node, y: unit.y });
@@ -307,6 +315,8 @@ export class TutorialController extends Component {
         const actor = this.actorViews.get(event.id);
         if (actor) { actor.hitUntil = -1; actor.damageUntil = -1; }
         if (!this.firstInfection) { this.firstInfection = true; this.guideFlow.converted(); this.prologue.refresh(); }
+      } else if (event.type === 'died') {
+        this.guideFlow.killed(); this.prologue.refresh();
       } else if (event.type === 'won') {
         this.hasWon = true; this.guideFlow.won(); this.prologue.refresh();
         if (this.farmMap) this.showVictory();
@@ -318,14 +328,25 @@ export class TutorialController extends Component {
   private refreshHUD(): void {
     if (!this.model) return;
     const deaths = this.model.deadHumans ? `   死亡 ${this.model.deadHumans}` : '';
-    this.progress.string = `感染 ${this.model.converted} / ${this.model.totalHumans}     村民 ${this.model.humanCount}     僵尸 ${this.model.zombieCount}${deaths}`;
+    this.progress.string = this.farmMap ? `混乱 ${this.model.converted + this.model.deadHumans}/${this.model.totalHumans}   感染 ${this.model.converted}   击杀 ${this.model.deadHumans}   我方 ${this.model.friendlyCount}` :
+      `感染 ${this.model.converted} / ${this.model.totalHumans}     村民 ${this.model.humanCount}     僵尸 ${this.model.zombieCount}${deaths}`;
     this.inventory.string = String(this.model.remainingZombies);
     this.inventory.color = Color.fromHEX(new Color(), this.model.remainingZombies ? C.cream : C.edge);
-    this.placement.node.active = this.selected && this.model.remainingZombies > 0 && this.model.phase !== 'won';
+    this.placement.node.active = this.selected && this.model.stock(this.selectedKind) > 0 && this.model.phase !== 'won' && !this.guideFlow.hasDialogue;
     this.slotBorder.clear(); this.slotBorder.lineWidth = 4;
-    this.slotBorder.strokeColor = Color.fromHEX(new Color(), this.guideFlow.stage === 'select' ? C.gold : this.selected && this.model.remainingZombies ? C.green : C.edge);
+    this.slotBorder.strokeColor = Color.fromHEX(new Color(), this.guideFlow.stage === 'select' && this.guideFlow.highlightSummon === 'zombie' ? C.gold : this.selected && this.selectedKind === 'zombie' && this.model.remainingZombies ? C.green : C.edge);
     this.slotBorder.rect(-50, -50, 100, 100); this.slotBorder.stroke();
-    this.pauseText.string = this.guideFlow.hasDialogue ? '约定中' : this.model.paused ? '继续' : '暂停';
+    if (this.skeletonInventory && this.skeletonBorder && this.skeletonIcon) {
+      const unlocked = this.guideFlow.skeletonUnlocked;
+      this.skeletonInventory.string = unlocked ? String(this.model.remainingSkeletons) : '锁';
+      this.skeletonInventory.color = Color.fromHEX(new Color(), unlocked && this.model.remainingSkeletons ? C.cream : C.edge);
+      this.skeletonIcon.color = unlocked ? Color.WHITE : new Color(90, 100, 90);
+      const g = this.skeletonBorder; g.clear(); g.lineWidth = 4;
+      g.strokeColor = Color.fromHEX(new Color(), unlocked && this.guideFlow.stage === 'select' ? C.gold : unlocked && this.selected && this.selectedKind === 'skeleton' && this.model.remainingSkeletons ? C.green : C.edge);
+      g.rect(-50, -50, 100, 100); g.stroke();
+    }
+    this.pauseText.string = this.guideFlow.hasDialogue ? (this.farmMap ? '提示中' : '约定中') : this.model.paused ? '继续' : '暂停';
+
   }
   private togglePause(): void {
     if (!this.model || this.model.phase === 'won' || this.prologue.busy || this.guideFlow.hasDialogue) return;
@@ -351,7 +372,7 @@ export class TutorialController extends Component {
   private showVictory(): void {
     this.modal = this.panel(this.root, 'Victory', 0, 0, 720, 1440, C.ink).node;
     this.modal.addComponent(BlockInputEvents);
-    this.label(this.modal, this.farmMap ? '第一章第一节 · 农场已感染' : '序章完成 · 第一场混乱', 0, 170, 660, 90, 40, C.green);
+    this.label(this.modal, this.farmMap ? '第一章第一节 · 农场陷入混乱' : '序章完成 · 第一场混乱', 0, 170, 660, 90, 40, C.green);
     const result = this.model!.deadHumans ? `感染 ${this.model!.converted} · 死亡 ${this.model!.deadHumans}` : `${this.model!.converted} / ${this.model!.totalHumans}`;
     this.label(this.modal, `${result}\n用时 ${Math.ceil(this.model!.elapsed)} 秒`, 0, 45, 500, 120, 30);
     this.button(this.modal, '再试一次', 0, -130, 320, 80, () => this.restart());
@@ -375,6 +396,7 @@ export class TutorialController extends Component {
     for (const actor of this.actorViews.values()) actor.node.destroy();
     this.actorViews.clear(); this.model!.reset(this.newRoundSeed()); this.clock = 0;
     this.farmMap?.resetView(); this.hasWon = false;
+    this.selectedKind = 'zombie';
     this.firstAlert = false; this.firstInfection = false; this.selected = false;
     this.guideFlow.restart(); this.prologue.refresh();
     this.syncActors(); this.refreshHUD();

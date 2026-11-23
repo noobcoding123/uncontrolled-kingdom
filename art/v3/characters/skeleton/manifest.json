@@ -1,0 +1,18 @@
+{
+  "built": "2026-11-23",
+  "frameSize": 64,
+  "rows": [
+    "up",
+    "left",
+    "down",
+    "right",
+    "up-left",
+    "up-right",
+    "down-left",
+    "down-right"
+  ],
+  "source": "art/source/skeleton/idle-run-source.png",
+  "sha256": "d1f52aeda37c0e0328b513d64749cdffb64fd8346a3bd203a06fd67d16cb1e65",
+  "method": "Built-in imagegen followed by transparent-background edit; deterministic nearest-neighbour slicing, palette matching, foot alignment and west-facing mirroring. Idle repeats a neutral standing pose. Walk atlas is an unused compatibility copy of run; current undead always run.",
+  "reference": "LPC Revised zombie run sheet used for proportions and style; original LPC credits remain in game/LICENSES/lpc."
+}

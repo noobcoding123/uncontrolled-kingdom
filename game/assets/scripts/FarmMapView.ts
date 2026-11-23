@@ -1,5 +1,5 @@
 import { Canvas, Color, EventTouch, Graphics, Label, Layers, Mask, Node, Sprite, SpriteFrame, UIOpacity, UITransform, Vec3 } from 'cc';
-import { LevelData, Unit } from './core/Simulation';
+import { LevelData, Unit, isFriendly } from './core/Simulation';
 import { MapViewport } from './core/MapViewport';
 
 export const FARM_PROP_KINDS = ['barn', 'farmhouse', 'silo', 'stable', 'hay', 'trough', 'beehives'];
@@ -116,7 +116,7 @@ export class FarmMapView {
   sync(units: Unit[]): void {
     const g = this.markers; g.clear();
     for (const unit of units) {
-      g.fillColor = unit.kind === 'zombie' ? new Color(91, 238, 100) : Color.WHITE;
+      g.fillColor = isFriendly(unit) ? new Color(91, 238, 100) : Color.WHITE;
       const x = Math.max(-61.5, Math.min(61.5, unit.x / this.level.width * 128 - 64));
       const y = Math.max(-77.5, Math.min(77.5, 80 - unit.y / this.level.height * 160));
       g.rect(x - 2.5, y - 2.5, 5, 5); g.fill();

@@ -66,8 +66,9 @@ export class PrologueView {
     this.hint.string = this.flow.text;
     this.next.node.parent!.active = talking; this.next.string = this.flow.actionText;
     this.step.node.active = talking;
-    this.step.string = `约定 ${this.flow.stage === 'stone' ? 1 : this.flow.stage === 'chaos' ? 2 : 3} / 3`;
+    this.step.string = this.flow.dialogueProgress;
     this.arrow.node.active = this.flow.stage === 'select';
+    this.arrow.node.setPosition(this.flow.highlightSummon === 'skeleton' ? -116 : -232, -545);
   }
 
   showComic(pages: number[], endText: string, done: () => void): void {

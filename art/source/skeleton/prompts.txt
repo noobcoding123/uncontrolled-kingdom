@@ -1,0 +1,12 @@
+Use case: stylized-concept. Production transparent pixel art sprite atlas for an existing medieval top-down infection game. Attached reference is for pixel scale, lighting and proportions only; create a NEW SKELETON SOLDIER matching that 64x64 LPC-like visual style. Pale ivory skull with dark empty eye sockets, exposed small rib cage and bony arms/legs, muted brown belt and ragged loincloth, short iron sword and small round wooden buckler. Readable and lightly gloomy, not gory. Keep SAME soldier design and equipment in all cells. Body at native scale about 44 pixels tall and 24 pixels wide including equipment, crisp low-resolution pixels, no antialiasing, no ground shadows.
+Layout is STRICTLY 9 COLUMNS x 5 ROWS, on a transparent 1152x640 canvas (128x128 cells, 2x enlarged native art). Full body feet centered at local x64, foot baseline y116. Consistent head size and scale in every cell, no overlapping cells, no labels/gridlines/text. 
+Each row: column 1 = a neutral STANDING idle pose with BOTH feet on ground; columns 2 through 9 = eight successive frames of a looping RUN cycle with wider alternating strides, bent arms holding equipment.
+Row1 faces NORTH/UP, back of skull and back visible, NO face.
+Row2 faces SOUTH/DOWN, front skull and ribs visible.
+Row3 faces EAST/RIGHT, distinct right profile.
+Row4 faces NORTHEAST/UP-RIGHT, three-quarter BACK view, skull looks upper-right, back of ribs visible, face mostly hidden.
+Row5 faces SOUTHEAST/DOWN-RIGHT, three-quarter FRONT view, skull looks lower-right, face and ribs visible.
+Characters stand upright; don't rotate a whole upright sprite to fake a diagonal. Front/back and feet orientations must actually differ. Keep all 45 cells full and aligned.
+
+Background edit (built-in imagegen, transparent_background=true):
+Use case: background-extraction. Edit target is this exact skeleton soldier sprite atlas. Remove ONLY the pale gray/white textured paper backdrop and all translucent haze between the sprites. The output must have a genuinely EMPTY transparent background (alpha exactly 0 everywhere outside the skeleton/weapon/shield pixels), not semitransparent paper, not a checkerboard, not a white rectangle. Preserve all 45 sprites, their exact poses, 9 columns by 5 rows, original placement, colors and proportions. Keep sword edges and all thin bones intact and crisp. No shadows or new marks. The first column of each row is standing, the remaining eight frames are running. Do not redraw or rearrange any character.

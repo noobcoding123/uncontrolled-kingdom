@@ -5,7 +5,9 @@ export interface LevelData {
   blocked: boolean[][]; trees: Point[]; ground: string[][];
   props?: { kind: string; x: number; y: number }[];
 }
-export type UnitKind = 'zombie' | 'farmer' | 'farmwoman';
+export type SummonKind = 'zombie' | 'skeleton';
+export type UnitKind = SummonKind | 'farmer' | 'farmwoman';
+export const isFriendly = (unit: { kind: UnitKind }): boolean => unit.kind === 'zombie' || unit.kind === 'skeleton';
 export type Phase = 'ready' | 'running' | 'won';
 export type UnitState = 'idle' | 'walk' | 'run' | 'attacking' | 'captured';
 export interface CombatStats {
@@ -33,19 +35,21 @@ export type GameEvent = Point & { id: number } & (
   { type: 'died'; sourceId: number }
 );
 export interface Rules {
-  initialZombies: number; farmerCount: number; farmwomanCount: number;
+  initialZombies: number; initialSkeletons: number; farmerCount: number; farmwomanCount: number;
   deploymentMinRow: number; detectionRadius: number;
-  humanWalkSpeed: number; humanRunSpeed: number; zombieWalkSpeed: number; zombieRunSpeed: number;
+  humanWalkSpeed: number; humanRunSpeed: number; zombieRunSpeed: number; skeletonRunSpeed: number;
   zombieAttackDamage: number; zombieMaxHp: number; humanMaxHp: number; zombieAttackInterval: number;
+  skeletonMaxHp: number; skeletonAttackDamage: number; skeletonAttackInterval: number;
   contactRadius: number; seed: number; humanPositions?: Point[];
   conversionFollowChance: number;
 }
 export const DEFAULT_RULES: Rules = {
-  initialZombies: 2, farmerCount: 5, farmwomanCount: 5,
+  initialZombies: 2, initialSkeletons: 0, farmerCount: 5, farmwomanCount: 5,
   deploymentMinRow: 20, detectionRadius: 4,
-  humanWalkSpeed: 0.8, humanRunSpeed: 2.2, zombieWalkSpeed: 1, zombieRunSpeed: 2.5,
+  humanWalkSpeed: 0.8 * 1.5, humanRunSpeed: 2.2 * 1.5, zombieRunSpeed: 2.5 * 1.5, skeletonRunSpeed: 2.5 * 1.5,
   // Two delayed hits at 0.425s and 0.85s preserve the original contact-to-infection duration.
   zombieAttackDamage: 5, zombieMaxHp: 10, humanMaxHp: 10, zombieAttackInterval: 0.85 / 2,
+  skeletonMaxHp: 5, skeletonAttackDamage: 10, skeletonAttackInterval: 0.425,
   contactRadius: 0.6, seed: 20261120,
   conversionFollowChance: 0.5,
 };
@@ -60,6 +64,30 @@ export function isWalkable(blocked: boolean[][], x: number, y: number): boolean 
 function canStep(blocked: boolean[][], x: number, y: number, dx: number, dy: number): boolean {
   return isWalkable(blocked, x + dx, y + dy) &&
     (!dx || !dy || (isWalkable(blocked, x + dx, y) && isWalkable(blocked, x, y + dy)));
+}
+/** Supercover grid traversal: a straight chase may not cross water, walls or a blocked corner. */
+export function canTravelStraight(blocked: boolean[][], start: Point, goal: Point): boolean {
+  if (!isWalkable(blocked, start.x, start.y) || !isWalkable(blocked, goal.x, goal.y)) return false;
+  let x = Math.floor(start.x), y = Math.floor(start.y);
+  const gx = Math.floor(goal.x), gy = Math.floor(goal.y), dx = goal.x - start.x, dy = goal.y - start.y;
+  const sx = Math.sign(dx), sy = Math.sign(dy), tx = dx ? 1 / Math.abs(dx) : Infinity, ty = dy ? 1 / Math.abs(dy) : Infinity;
+  let nextX = dx ? ((sx > 0 ? x + 1 : x) - start.x) / dx : Infinity;
+  let nextY = dy ? ((sy > 0 ? y + 1 : y) - start.y) / dy : Infinity;
+  let stepsLeft = Math.abs(gx - x) + Math.abs(gy - y) + 1;
+  while ((x !== gx || y !== gy) && stepsLeft-- > 0) {
+    // A target may lie exactly on a grid boundary; never step past its final row/column.
+    if (x === gx) nextX = Infinity;
+    if (y === gy) nextY = Infinity;
+    if (Math.abs(nextX - nextY) < 1e-9) {
+      if (!canStep(blocked, x, y, sx, sy)) return false;
+      x += sx; y += sy; nextX += tx; nextY += ty;
+    } else if (nextX < nextY) {
+      x += sx; nextX += tx; if (!isWalkable(blocked, x, y)) return false;
+    } else {
+      y += sy; nextY += ty; if (!isWalkable(blocked, x, y)) return false;
+    }
+  }
+  return x === gx && y === gy;
 }
 /** Eight-neighbour A* with octile distance. Diagonals may not cut blocked corners. */
 export function findPath(blocked: boolean[][], start: Point, goal: Point): Point[] {
@@ -100,7 +128,7 @@ export function findPath(blocked: boolean[][], start: Point, goal: Point): Point
 export class Simulation {
   readonly level: LevelData; readonly rules: Rules;
   units: Unit[] = []; phase: Phase = 'ready'; paused = false; elapsed = 0;
-  remainingZombies = 0; converted = 0; deadHumans = 0; totalHumans = 0;
+  remainingZombies = 0; remainingSkeletons = 0; converted = 0; deadHumans = 0; totalHumans = 0;
   private clock = 0; private accumulator = 0; private nextId = 1; private randomState = 1;
   private events: GameEvent[] = [];
   private escapePlans = new Map<number, { goal: Point; until: number; trail: Point[] }>();
@@ -110,7 +138,8 @@ export class Simulation {
     if (this.rules.conversionFollowChance < 0 || this.rules.conversionFollowChance > 1 || !Number.isFinite(this.rules.conversionFollowChance)) {
       throw Error('转化后的跟随概率必须在 0 到 1 之间');
     }
-    for (const key of ['zombieAttackDamage', 'zombieMaxHp', 'humanMaxHp', 'zombieAttackInterval'] as const) {
+    for (const key of ['zombieAttackDamage', 'zombieMaxHp', 'humanMaxHp', 'zombieAttackInterval',
+      'skeletonMaxHp', 'skeletonAttackDamage', 'skeletonAttackInterval'] as const) {
       if (!Number.isFinite(this.rules[key]) || this.rules[key] <= 0) throw Error('战斗数值必须为正数：' + key);
     }
     // Static local clearance: prefer room to turn over lakeshores, trunks and map corners.
@@ -129,6 +158,7 @@ export class Simulation {
     this.clock = 0; this.accumulator = 0; this.converted = 0; this.deadHumans = 0; this.nextId = 1;
     this.rules.seed = seed >>> 0;
     this.remainingZombies = this.rules.initialZombies; this.randomState = this.rules.seed; this.events = [];
+    this.remainingSkeletons = this.rules.initialSkeletons;
     this.escapePlans.clear();
     this.totalHumans = this.rules.farmerCount + this.rules.farmwomanCount;
     const positions = this.rules.humanPositions ?? this.chooseSpawns();
@@ -139,22 +169,28 @@ export class Simulation {
     });
   }
   get zombieCount(): number { return this.units.filter(u => u.kind === 'zombie').length; }
+  get skeletonCount(): number { return this.units.filter(u => u.kind === 'skeleton').length; }
+  get friendlyCount(): number { return this.zombieCount + this.skeletonCount; }
+  get remainingSummons(): number { return this.remainingZombies + this.remainingSkeletons; }
+  stock(kind: SummonKind): number { return kind === 'zombie' ? this.remainingZombies : this.remainingSkeletons; }
   get humanCount(): number { return this.totalHumans - this.converted - this.deadHumans; }
   drainEvents(): GameEvent[] { const output = this.events; this.events = []; return output; }
-  placementError(x: number, y: number): string | null {
+  placementError(x: number, y: number, kind: SummonKind = 'zombie'): string | null {
     if (this.phase === 'won') return '本关已完成';
     if (this.paused) return '请先继续游戏';
     if (!isWalkable(this.level.blocked, x, y)) return this.level.props?.length ? '湖泊、建筑、围栏和树干不能放置' : '湖泊和树干不能放置';
     if (y < this.rules.deploymentMinRow) return '请放在下方绿色区域';
-    if (this.remainingZombies <= 0) return '初始僵尸已用完，观察感染扩散';
+    if (this.stock(kind) <= 0) return kind === 'zombie' ? '僵尸召唤次数已用完' : '骷髅兵召唤次数已用完';
     if (this.units.some(u => distance(u, center({ x, y })) < 0.65)) return '这里有人，请选择旁边的空地';
     return null;
   }
-  deploy(x: number, y: number): { ok: boolean; reason: string | null } {
-    const reason = this.placementError(x, y);
+  deploy(x: number, y: number, kind: SummonKind = 'zombie'): { ok: boolean; reason: string | null } {
+    const reason = this.placementError(x, y, kind);
     if (reason) return { ok: false, reason };
-    const p = center({ x, y }), unit = this.makeUnit('zombie', p.x, p.y);
-    this.units.push(unit); this.remainingZombies--; this.phase = 'running';
+    const p = center({ x, y }), unit = this.makeUnit(kind, p.x, p.y);
+    this.units.push(unit);
+    if (kind === 'zombie') this.remainingZombies--; else this.remainingSkeletons--;
+    this.phase = 'running';
     this.events.push({ type: 'placed', ...p, id: unit.id });
     return { ok: true, reason: null };
   }
@@ -173,6 +209,8 @@ export class Simulation {
       path: [], targetId: null, grabbedBy: null, attackElapsed: 0, nextDecision: 0, ...this.combatStats(kind) };
   }
   private combatStats(kind: UnitKind): CombatStats {
+    if (kind === 'skeleton') return { hp: this.rules.skeletonMaxHp, maxHp: this.rules.skeletonMaxHp,
+      attackDamage: this.rules.skeletonAttackDamage, attackInterval: this.rules.skeletonAttackInterval, infectsOnKill: false };
     const zombie = kind === 'zombie', maxHp = zombie ? this.rules.zombieMaxHp : this.rules.humanMaxHp;
     return { hp: maxHp, maxHp, attackDamage: zombie ? this.rules.zombieAttackDamage : 0,
       attackInterval: zombie ? this.rules.zombieAttackInterval : 0, infectsOnKill: zombie };
@@ -210,9 +248,9 @@ export class Simulation {
   private tick(dt: number): void {
     this.clock += dt;
     if (this.phase === 'running') this.elapsed += dt;
-    const humans = this.units.filter(u => u.kind !== 'zombie'), zombies = this.units.filter(u => u.kind === 'zombie');
+    const humans = this.units.filter(u => !isFriendly(u)), zombies = this.units.filter(isFriendly);
     for (const human of humans) this.updateHuman(human, zombies, dt);
-    for (const zombie of zombies) this.updateZombie(zombie, dt);
+    for (const zombie of zombies) this.updateFriendly(zombie, dt);
     // Contacts are assigned before attacks; a target has only one captor, preserving the
     // original capture behaviour and preventing a crowd from skipping the second hit.
     const conversions: { newborn: Unit; captor: Unit | undefined }[] = [];
@@ -226,7 +264,7 @@ export class Simulation {
         continue;
       }
       captor.attackElapsed += dt;
-      while (captor.attackElapsed + 1e-9 >= captor.attackInterval && human.kind !== 'zombie' && human.hp > 0) {
+      while (captor.attackElapsed + 1e-9 >= captor.attackInterval && !isFriendly(human) && human.hp > 0) {
         // Keep overshoot: rounding each cooldown separately would change attack speed.
         captor.attackElapsed -= captor.attackInterval;
         const outcome = this.resolveHit(captor, human);
@@ -259,7 +297,7 @@ export class Simulation {
       this.events.push({ type: 'converted', x: target.x, y: target.y, id: target.id });
       return 'converted';
     }
-    // Future damage-only allies use the same attack loop with infectsOnKill=false.
+    // Skeletons and future damage-only allies kill without producing a new unit.
     this.units = this.units.filter(unit => unit.id !== target.id); this.deadHumans++;
     this.events.push({ type: 'died', x: target.x, y: target.y, id: target.id, sourceId: attacker.id });
     return 'died';
@@ -332,7 +370,7 @@ export class Simulation {
     }
   }
   private availableTargets(zombie: Unit): Unit[] {
-    return this.units.filter(u => u.kind !== 'zombie' && u.grabbedBy === null)
+    return this.units.filter(u => !isFriendly(u) && u.grabbedBy === null)
       .sort((a, b) => distance(a, zombie) - distance(b, zombie) || a.id - b.id);
   }
   private assignTarget(zombie: Unit, target: Unit): boolean {
@@ -359,9 +397,9 @@ export class Simulation {
     for (const target of others) if (this.assignTarget(zombie, target)) return;
     if (!this.assignTarget(zombie, shared)) this.acquireNearestTarget(zombie);
   }
-  private updateZombie(zombie: Unit, dt: number): void {
+  private updateFriendly(zombie: Unit, dt: number): void {
     if (zombie.hp <= 0 || zombie.attackDamage <= 0) { this.releaseTarget(zombie); return; }
-    let target = this.units.find(u => u.id === zombie.targetId && u.kind !== 'zombie' && (u.grabbedBy === null || u.grabbedBy === zombie.id));
+    let target = this.units.find(u => u.id === zombie.targetId && !isFriendly(u) && (u.grabbedBy === null || u.grabbedBy === zombie.id));
     if (target?.grabbedBy === zombie.id) { zombie.state = 'attacking'; return; }
     if (!target) target = this.acquireNearestTarget(zombie);
     else if (this.clock >= zombie.nextDecision || !zombie.path.length) {
@@ -377,10 +415,16 @@ export class Simulation {
       return;
     }
     if (!zombie.path.length) this.setRoute(zombie, target);
-    this.move(zombie, target.alerted ? this.rules.zombieRunSpeed : this.rules.zombieWalkSpeed, dt, target.alerted);
+    // Undead always run, including approaching a villager who has not noticed them.
+    this.move(zombie, zombie.kind === 'skeleton' ? this.rules.skeletonRunSpeed : this.rules.zombieRunSpeed, dt, true);
   }
   private setRoute(unit: Unit, destination: Point): boolean {
     if (!isWalkable(this.level.blocked, destination.x, destination.y)) return false;
+    // Chase the moving target directly whenever the whole segment is clear. Recentring
+    // on a grid cell here would waste the speed advantage at every route refresh.
+    if (canTravelStraight(this.level.blocked, unit, destination)) {
+      unit.path = [{ x: destination.x, y: destination.y }]; return true;
+    }
     // Finish the current segment before turning; do not repeatedly pull back to a cell centre.
     const anchor = unit.path[0] ?? center(unit), path = findPath(this.level.blocked, anchor, destination);
     if (!sameCell(anchor, destination) && !path.length) return false;
@@ -399,8 +443,11 @@ export class Simulation {
       unit.direction = directionForVector(dx, dy, unit.direction);
       const ratio = Math.min(1, remaining / d), x = unit.x + dx * ratio, y = unit.y + dy * ratio;
       if (!isWalkable(this.level.blocked, x, y)) { unit.path = []; unit.nextDecision = 0; return; }
-      unit.x = x; unit.y = y; remaining -= d * ratio;
-      if (ratio === 1) unit.path.shift();
+      unit.x = x; unit.y = y;
+      // A partial segment consumes the entire budget. Repeated floating-point subtraction
+      // can leave a subnormal remainder and loop forever without changing the position.
+      if (ratio < 1) remaining = 0;
+      else { remaining = Math.max(0, remaining - d); unit.path.shift(); }
     }
   }
 }

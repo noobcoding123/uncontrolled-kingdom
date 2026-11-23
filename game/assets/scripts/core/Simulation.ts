@@ -3,6 +3,7 @@ export interface Point { x: number; y: number }
 export interface LevelData {
   width: number; height: number; tileSize: number;
   blocked: boolean[][]; trees: Point[]; ground: string[][];
+  props?: { kind: string; x: number; y: number }[];
 }
 export type UnitKind = 'zombie' | 'farmer' | 'farmwoman';
 export type Phase = 'ready' | 'running' | 'won';
@@ -40,7 +41,7 @@ export interface Rules {
   conversionFollowChance: number;
 }
 export const DEFAULT_RULES: Rules = {
-  initialZombies: 2, farmerCount: 10, farmwomanCount: 10,
+  initialZombies: 2, farmerCount: 5, farmwomanCount: 5,
   deploymentMinRow: 20, detectionRadius: 4,
   humanWalkSpeed: 0.8, humanRunSpeed: 2.2, zombieWalkSpeed: 1, zombieRunSpeed: 2.5,
   // Two delayed hits at 0.425s and 0.85s preserve the original contact-to-infection duration.
@@ -143,7 +144,7 @@ export class Simulation {
   placementError(x: number, y: number): string | null {
     if (this.phase === 'won') return '本关已完成';
     if (this.paused) return '请先继续游戏';
-    if (!isWalkable(this.level.blocked, x, y)) return '湖泊和树干不能放置';
+    if (!isWalkable(this.level.blocked, x, y)) return this.level.props?.length ? '湖泊、建筑、围栏和树干不能放置' : '湖泊和树干不能放置';
     if (y < this.rules.deploymentMinRow) return '请放在下方绿色区域';
     if (this.remainingZombies <= 0) return '初始僵尸已用完，观察感染扩散';
     if (this.units.some(u => distance(u, center({ x, y })) < 0.65)) return '这里有人，请选择旁边的空地';
@@ -187,7 +188,18 @@ export class Simulation {
     }
     const origin = pool.find(p => p.y >= this.rules.deploymentMinRow);
     if (!origin) throw Error('地图没有可放置区域');
-    const reachable = pool.filter(p => sameCell(p, origin) || findPath(this.level.blocked, origin, p).length > 0);
+    // One flood fill instead of one A* per tile: large farm maps stay cheap to start.
+    const visited = new Set<string>(), queue = [origin]; visited.add(origin.x + ',' + origin.y);
+    for (let i = 0; i < queue.length; i++) {
+      const p = queue[i];
+      for (const [dx, dy] of NEIGHBOURS) {
+        const x = p.x + dx, y = p.y + dy, key = x + ',' + y;
+        if (!visited.has(key) && canStep(this.level.blocked, p.x, p.y, dx, dy)) {
+          visited.add(key); queue.push({ x, y });
+        }
+      }
+    }
+    const reachable = pool.filter(p => visited.has(p.x + ',' + p.y));
     for (let i = reachable.length - 1; i > 0; i--) {
       const j = Math.floor(this.random() * (i + 1));
       [reachable[i], reachable[j]] = [reachable[j], reachable[i]];

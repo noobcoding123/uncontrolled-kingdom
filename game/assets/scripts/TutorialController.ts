@@ -1,13 +1,14 @@
 import {
   _decorator, BlockInputEvents, Camera, Canvas, Color, Component, EventTouch,
   Graphics, JsonAsset, Label, Layers, Mask, Node, Rect, ResolutionPolicy, resources,
-  Size, Sprite, SpriteFrame, Texture2D, UIOpacity, UITransform, Vec3, view, isValid,
+  Size, Sprite, SpriteFrame, Texture2D, UIOpacity, UITransform, Vec3, view, isValid, director,
 } from 'cc';
 import { Simulation, LevelData, Unit, DIRECTIONS } from './core/Simulation';
 import { PrologueFlow } from './core/PrologueFlow';
 import { PrologueView } from './PrologueView';
+import { FarmMapView, FARM_PROP_KINDS } from './FarmMapView';
 
-const { ccclass } = _decorator;
+const { ccclass, property } = _decorator;
 const C = { ink: '#18211E', panel: '#273A32', edge: '#51634E', cream: '#F4E8C5', green: '#B7EB80', gold: '#F4CB70' };
 interface ActorView {
   node: Node; body: Sprite; alert: Label; health: Graphics; damage: Label;
@@ -16,6 +17,8 @@ interface ActorView {
 
 @ccclass('TutorialController')
 export class TutorialController extends Component {
+  @property initialLevel = 'tutorial';
+  private farmMap: FarmMapView | null = null;
   private root!: Node;
   private board!: Node;
   private actors!: Node;
@@ -63,10 +66,12 @@ export class TutorialController extends Component {
       });
   }
   private async loadGame(): Promise<void> {
+    const farm = this.initialLevel === 'farm';
     const paths = ['map/ground', 'map/tree', 'story/prologue-v2/hope-goddess', 'story/prologue-v2/01-exile',
+      ...(farm ? ['map/farm/ground', 'map/farm/minimap', ...FARM_PROP_KINDS.map(kind => 'map/farm/' + kind)] : []),
       ...['farmer','farmwoman','zombie'].flatMap(kind => ['idle','walk','run'].map(action => `characters/${kind}/${action}`))];
     const [level, textures] = await Promise.all([
-      new Promise<LevelData>((resolve, reject) => resources.load('data/meadow-lake', JsonAsset,
+      new Promise<LevelData>((resolve, reject) => resources.load(farm ? 'data/breezewind-farm' : 'data/meadow-lake', JsonAsset,
         (error, asset) => error ? reject(error) : resolve(asset.json as LevelData))),
       Promise.all(paths.map(path => new Promise<Texture2D>((resolve, reject) => resources.load(path + '/texture', Texture2D,
         (error, asset) => error ? reject(error) : resolve(asset))))),
@@ -91,8 +96,11 @@ export class TutorialController extends Component {
           return frame;
         }));
     });
-    this.model = new Simulation(level, { seed: this.newRoundSeed() });
+    this.model = new Simulation(level, { seed: this.newRoundSeed(),
+      ...(farm ? { farmerCount: 10, farmwomanCount: 10, deploymentMinRow: 48 } : {}) });
+    if (farm) this.guideFlow.restart();
     this.buildUI(); this.syncActors(); this.refreshHUD();
+    if (farm) { this.hint.string = '拖动画面，或拖动右上角小地图的金色视野框。'; return; }
     this.model.paused = true;
     this.prologue.showComic([0], '前往湖畔村落 →', () => {
       this.model!.paused = this.guideFlow.hasDialogue; this.prologue.refresh(); this.refreshHUD();
@@ -125,10 +133,19 @@ export class TutorialController extends Component {
   }
   private buildUI(): void {
     const model = this.model!;
-    this.label(this.root, '失 控 王 国', -140, 650, 360, 56, 36);
-    this.label(this.root, '序章 · 湖畔村落', -120, 604, 400, 42, 24, C.green);
+    const farm = this.initialLevel === 'farm';
+    this.label(this.root, '失 控 王 国', -140, farm ? 690 : 650, 360, farm ? 44 : 56, farm ? 32 : 36);
+    this.label(this.root, farm ? '第一章 · 第一节\n微风小镇外农场' : '序章 · 湖畔村落', -140, farm ? 632 : 604, 360, farm ? 64 : 42, 24, C.green);
     this.pauseText = this.button(this.root, '暂停', 258, 644, 112, 64, () => this.togglePause());
     this.progress = this.label(this.root, '', 0, 555, 640, 44, 24);
+    if (farm) {
+      this.farmMap = new FarmMapView(this.root, model.level, this.frames, model.rules.deploymentMinRow, (x, y) => this.deployAt(x, y));
+      this.board = this.farmMap.board; this.actors = this.farmMap.actors; this.placement = this.farmMap.placement;
+      this.treeDepths.push(...this.farmMap.treeDepths);
+      this.pauseText.node.parent!.setPosition(-258, 571);
+      this.root.children.filter(node => node.name.startsWith('Speed-')).forEach((node, i) => node.setPosition(-132 + i * 84, 571));
+      this.progress.node.setPosition(-86, 532); this.progress.node.getComponent(UITransform)!.setContentSize(460, 24);
+    } else {
     this.board = this.node2D('Map', this.root, 640, 960, 0, 40);
     this.board.addComponent(Mask).type = Mask.Type.GRAPHICS_RECT;
     this.sprite(this.board, 'Ground', this.frames.get('map/ground')![0], 640, 960);
@@ -149,6 +166,7 @@ export class TutorialController extends Component {
       this.treeDepths.push({ node: sprite.node, x: tree.x + 0.5, y: tree.y + 0.65, opacity: sprite.node.addComponent(UIOpacity) });
     });
     this.board.on(Node.EventType.TOUCH_END, this.placeAtTouch, this);
+    }
     this.panel(this.root, 'Hotbar', 0, -607, 604, 128, '#101815');
     for (let i = 0; i < 5; i++) {
       const x = (i - 2) * 116;
@@ -169,7 +187,7 @@ export class TutorialController extends Component {
       } else this.label(slot.node, '—', 0, 0, 80, 80, 26, C.edge);
     }
     this.label(this.root, '僵尸', -232, -688, 104, 32, 22, C.green);
-    this.label(this.root, '感染全部 20 名村民', 58, -688, 430, 32, 22);
+    this.label(this.root, `感染全部 ${model.totalHumans} 名村民`, 58, -688, 430, 32, 22);
     this.selected = false;
     this.prologue = new PrologueView(this.root, this.guideFlow,
       this.frames.get('story/prologue-v2/hope-goddess')![0], id => this.loadStoryFrame(id), () => this.advanceGuide());
@@ -199,17 +217,20 @@ export class TutorialController extends Component {
     this.storyLoads.set(path, promise); return promise;
   }
   private placeAtTouch(event: EventTouch): void {
-    if (!this.model || this.prologue.busy || this.model.paused) return;
-    if (!this.selected || !this.guideFlow.canDeploy) {
-      this.hint.string = '先点击下方发光的僵尸头像，\n选中后再点击绿色空地。'; return;
-    }
     // This canvas is centred at world origin. UI coordinates assume a different
     // origin; use the rendering camera so letterboxing and phone DPR stay correct.
     const p = event.getLocation();
     const camera = this.root.getComponent(Canvas)!.cameraComponent!;
     const world = camera.screenToWorld(new Vec3(p.x, p.y, 0));
     const local = this.board.getComponent(UITransform)!.convertToNodeSpaceAR(world);
-    const result = this.model.deploy((local.x + 320) / 32, (480 - local.y) / 32);
+    this.deployAt((local.x + 320) / 32, (480 - local.y) / 32);
+  }
+  private deployAt(x: number, y: number): void {
+    if (!this.model || this.prologue.busy || this.model.paused) return;
+    if (!this.selected || !this.guideFlow.canDeploy) {
+      this.hint.string = '先点击下方发光的僵尸头像，\n选中后再点击绿色空地。'; return;
+    }
+    const result = this.model.deploy(x, y);
     if (result.ok) { this.guideFlow.deployed(this.model.remainingZombies); this.prologue.refresh(); }
     else this.hint.string = result.reason! + '\n请选地图下方的绿色空地。';
     this.syncActors(); this.refreshHUD();
@@ -265,6 +286,7 @@ export class TutorialController extends Component {
       depths.push({ node: actor.node, y: unit.y });
     }
     depths.sort((a, b) => a.y - b.y).forEach((item, index) => item.node.setSiblingIndex(index));
+    this.farmMap?.sync(model.units);
   }
   update(dt: number): void {
     if (!this.model) return;
@@ -287,7 +309,8 @@ export class TutorialController extends Component {
         if (!this.firstInfection) { this.firstInfection = true; this.guideFlow.converted(); this.prologue.refresh(); }
       } else if (event.type === 'won') {
         this.hasWon = true; this.guideFlow.won(); this.prologue.refresh();
-        this.prologue.showComic([3], '查看序章结算 →', () => this.showVictory());
+        if (this.farmMap) this.showVictory();
+        else this.prologue.showComic([3], '查看序章结算 →', () => this.showVictory());
       }
     }
     this.syncActors(); this.refreshHUD();
@@ -320,16 +343,19 @@ export class TutorialController extends Component {
           this.model!.paused = false; this.togglePause();
         });
       });
+      this.button(this.modal, this.farmMap ? '返回序章' : '查看第一章农场', 0, -460, 380, 80,
+        () => { director.loadScene(this.farmMap ? 'Tutorial' : 'Farm'); });
     } else { this.modal?.destroy(); this.modal = null; }
     this.refreshHUD();
   }
   private showVictory(): void {
     this.modal = this.panel(this.root, 'Victory', 0, 0, 720, 1440, C.ink).node;
     this.modal.addComponent(BlockInputEvents);
-    this.label(this.modal, '序章完成 · 第一场混乱', 0, 170, 660, 90, 40, C.green);
+    this.label(this.modal, this.farmMap ? '第一章第一节 · 农场已感染' : '序章完成 · 第一场混乱', 0, 170, 660, 90, 40, C.green);
     const result = this.model!.deadHumans ? `感染 ${this.model!.converted} · 死亡 ${this.model!.deadHumans}` : `${this.model!.converted} / ${this.model!.totalHumans}`;
     this.label(this.modal, `${result}\n用时 ${Math.ceil(this.model!.elapsed)} 秒`, 0, 45, 500, 120, 30);
     this.button(this.modal, '再试一次', 0, -130, 320, 80, () => this.restart());
+    if (!this.farmMap) this.button(this.modal, '第一章第一节 · 微风小镇外农场', 0, -250, 600, 80, () => { director.loadScene('Farm'); });
   }
   private showCredits(): void {
     this.modal?.destroy();
@@ -337,7 +363,7 @@ export class TutorialController extends Component {
     this.modal.addComponent(BlockInputEvents);
     this.label(this.modal, '素材署名 · LPC Revised', 0, 470, 640, 80, 36, C.green);
     this.label(this.modal,
-      '角色、服装与动画\nEliza Wyatt (DeathsDarling)\nStephen Challener (Redshrike)\nDurrani · BenCreating · BlueCarrot16\n\n地形、植物与树木\nLanea Zimmerman (Sharm)\nEliza Wyatt · Hyptosis\n\n许可：OGA-BY 3.0\n来源：github.com/ElizaWy/LPC\n\n本项目：图层组合、地图拼接；\n斜向动画经 AI 辅助补绘、调色与镜像。',
+      '角色、服装与动画\nEliza Wyatt (DeathsDarling)\nStephen Challener (Redshrike)\nDurrani · BenCreating · BlueCarrot16\n\n地形、植物与树木\nLanea Zimmerman (Sharm)\nEliza Wyatt · Hyptosis\n许可：OGA-BY 3.0\n来源：github.com/ElizaWy/LPC\n\n农场建筑与作物\nbluecarrot16 · TheraHedwig · Ivan Voirol\nDaniel Eddeland · Joshua Taylor · Jetrel\n来源：opengameart.org（LPC Farm / Crops）\n建筑 CC-BY 4.0；作物 CC-BY-SA 3.0+\n农场组合地图：CC-BY-SA 4.0\n完整署名与修改说明见 LICENSES/farm\n\n本项目：图层组合、地图拼接；\n斜向动画经 AI 辅助补绘、调色与镜像。',
       0, 30, 660, 780, 26);
     this.button(this.modal, '返回暂停菜单', 0, -470, 400, 80, () => {
       this.modal?.destroy(); this.modal = null;
@@ -348,6 +374,7 @@ export class TutorialController extends Component {
     this.modal?.destroy(); this.modal = null;
     for (const actor of this.actorViews.values()) actor.node.destroy();
     this.actorViews.clear(); this.model!.reset(this.newRoundSeed()); this.clock = 0;
+    this.farmMap?.resetView(); this.hasWon = false;
     this.firstAlert = false; this.firstInfection = false; this.selected = false;
     this.guideFlow.restart(); this.prologue.refresh();
     this.syncActors(); this.refreshHUD();

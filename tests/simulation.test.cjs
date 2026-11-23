@@ -8,11 +8,11 @@ function small(positions,extra={}) {return new Simulation(openMap(),{farmerCount
 function advance(sim,seconds,callback=()=>{}) {for(let i=0;i<seconds*30&&sim.phase!=='won';i++){sim.advance(1/30);callback();}}
 function deployFirst(sim) {for(let y=sim.rules.deploymentMinRow;y<sim.level.height;y++)for(let x=0;x<sim.level.width;x++)if(sim.deploy(x,y).ok)return;throw Error('No valid deployment cell');}
 
-test('20 villagers, 10 of each, unique walkable and reachable spawns; inventory exactly two',()=>{
+test('tutorial has 10 villagers, 5 of each, unique walkable spawns; inventory exactly two',()=>{
   const sim=new Simulation(map);
-  assert.equal(sim.units.filter(u=>u.kind==='farmer').length,10);
-  assert.equal(sim.units.filter(u=>u.kind==='farmwoman').length,10);
-  assert.equal(new Set(sim.units.map(u=>u.x+','+u.y)).size,20);
+  assert.equal(sim.units.filter(u=>u.kind==='farmer').length,5);
+  assert.equal(sim.units.filter(u=>u.kind==='farmwoman').length,5);
+  assert.equal(new Set(sim.units.map(u=>u.x+','+u.y)).size,10);
   assert.equal(sim.remainingZombies,2);
   deployFirst(sim);deployFirst(sim);
   assert.equal(sim.remainingZombies,0);
@@ -167,7 +167,7 @@ test('reset accepts a fresh seed, clears old escape plans, and remains replayabl
   const replay=new Simulation(map,{seed:79});assert.deepEqual(sim.units,replay.units);
   deployFirst(sim);deployFirst(replay);advance(sim,8);advance(replay,8);assert.deepEqual(sim.units,replay.units);
 });
-test('real tutorial map: 5 seeds reach 20/20 without stepping on water or trunks',()=>{
+test('real tutorial map: 5 seeds reach 10/10 without stepping on water or trunks',()=>{
   const results=[];
   for(const seed of [20261120,1,13,77,2026]) {
     const sim=new Simulation(map,{seed});advance(sim,2);deployFirst(sim);deployFirst(sim);
@@ -185,8 +185,8 @@ test('real tutorial map: 5 seeds reach 20/20 without stepping on water or trunks
       }
       for(const e of sim.drainEvents())if(e.type==='alert')alerts.set(e.id,(alerts.get(e.id)||0)+1);
     });
-    assert.equal(sim.phase,'won',`seed ${seed}: ${sim.converted}/20`);
-    assert.equal(sim.zombieCount,22);assert.ok([...alerts.values()].every(count=>count===1));
+    assert.equal(sim.phase,'won',`seed ${seed}: ${sim.converted}/10`);
+    assert.equal(sim.converted,10);assert.equal(sim.zombieCount,12);assert.ok([...alerts.values()].every(count=>count===1));
     assert.ok(maxStationary<8,`seed ${seed}: fleeing NPC stopped for ${maxStationary/30}s`);
     assert.ok(maxCornerDwell<90,`seed ${seed}: fleeing NPC camped in corner for ${maxCornerDwell/30}s`);
     results.push({seed,seconds:Number(sim.elapsed.toFixed(2)),converted:sim.converted,zombies:sim.zombieCount,maxFleeStationarySeconds:maxStationary/30,maxCornerDwellSeconds:maxCornerDwell/30});

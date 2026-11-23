@@ -1,0 +1,140 @@
+{
+  "date": "2026-11-23",
+  "version": "0.5.0",
+  "engine": "Cocos Creator 3.8.6",
+  "method": "Real editor preview, real mouse/touch and touch-drag events; screenshot pixel verification. Existing local playback UI remains present during integration testing.",
+  "map": {
+    "tiles": [
+      48,
+      60
+    ],
+    "pixels": [
+      1536,
+      1920
+    ],
+    "viewport": [
+      640,
+      960
+    ],
+    "areaMultiple": 4.8
+  },
+  "firstLevel": {
+    "start": {
+      "humans": 10,
+      "farmer": 5,
+      "farmwoman": 5,
+      "bottom": "感染全部 10 名村民"
+    },
+    "victory": {
+      "phase": "won",
+      "converted": 10,
+      "total": 10,
+      "zombies": 12,
+      "elapsed": 41.77
+    },
+    "chapterTransition": true
+  },
+  "desktop": {
+    "northeast": {
+      "x": 896,
+      "y": 0,
+      "stock": 2
+    },
+    "frameDrag": {
+      "x": 376.1659751037346,
+      "y": 770.7883817427396,
+      "stock": 2
+    },
+    "boardDrag": {
+      "x": 476.2489626556018,
+      "y": 870.8713692946068,
+      "stock": 2
+    },
+    "placement": {
+      "stock": 1,
+      "zombie": {
+        "x": 15.5,
+        "y": 54.5
+      },
+      "markers": 21
+    }
+  },
+  "mobile": {
+    "deviceScaleFactor": 2,
+    "cases": [
+      {
+        "size": {
+          "width": 393,
+          "height": 852
+        },
+        "northeast": {
+          "x": 896,
+          "y": 0,
+          "stock": 2
+        },
+        "pan": {
+          "x": 527.9998751341834,
+          "y": 559.9999366352575,
+          "stock": 2
+        },
+        "placed": {
+          "stock": 1,
+          "unit": {
+            "x": 5.405719095841793,
+            "y": 48.40571909584179
+          },
+          "humanMarkers": 20,
+          "friendlyMarkers": 1
+        }
+      },
+      {
+        "size": {
+          "width": 360,
+          "height": 640
+        },
+        "northeast": {
+          "x": 896,
+          "y": 0,
+          "stock": 2
+        },
+        "pan": {
+          "x": 528.0002784729014,
+          "y": 560.0000267028809,
+          "stock": 2
+        },
+        "placed": {
+          "stock": 1,
+          "unit": {
+            "x": 5.5707106781186555,
+            "y": 48.42928932188134
+          },
+          "humanMarkers": 20,
+          "friendlyMarkers": 1
+        }
+      }
+    ]
+  },
+  "minimapRenderedPixels": {
+    "friendlyGreen": 16,
+    "npcWhite": 439,
+    "viewportGold": 81
+  },
+  "checks": {
+    "clickRepositionsViewport": true,
+    "draggingViewportFrame": true,
+    "draggingMainMap": true,
+    "dragDoesNotSpendInventory": true,
+    "scrolledPlacementCorrect": true,
+    "conversionChangesMarkerToGreen": true,
+    "allWalkableFarmCellsConnected": true
+  },
+  "logicTests": 34,
+  "localIntegrationTestsIncludingPlayback": 40,
+  "runtimeErrors": [],
+  "phoneErrors": [],
+  "notTested": [
+    "Physical Android device",
+    "WeChat developer tools/device",
+    "Chapter 1 encounter balance"
+  ]
+}

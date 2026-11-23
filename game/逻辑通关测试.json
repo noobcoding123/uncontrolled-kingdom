@@ -1,42 +1,42 @@
 [
   {
     "seed": 20261120,
-    "seconds": 60.3,
-    "converted": 20,
-    "zombies": 22,
+    "seconds": 51.3,
+    "converted": 10,
+    "zombies": 12,
     "maxFleeStationarySeconds": 0,
-    "maxCornerDwellSeconds": 1
+    "maxCornerDwellSeconds": 0.6666666666666666
   },
   {
     "seed": 1,
-    "seconds": 67.03,
-    "converted": 20,
-    "zombies": 22,
+    "seconds": 44.27,
+    "converted": 10,
+    "zombies": 12,
+    "maxFleeStationarySeconds": 0,
+    "maxCornerDwellSeconds": 0.9333333333333333
+  },
+  {
+    "seed": 13,
+    "seconds": 46.17,
+    "converted": 10,
+    "zombies": 12,
     "maxFleeStationarySeconds": 0,
     "maxCornerDwellSeconds": 0.9
   },
   {
-    "seed": 13,
-    "seconds": 59.6,
-    "converted": 20,
-    "zombies": 22,
-    "maxFleeStationarySeconds": 0,
-    "maxCornerDwellSeconds": 1.5666666666666667
-  },
-  {
     "seed": 77,
-    "seconds": 74.6,
-    "converted": 20,
-    "zombies": 22,
+    "seconds": 54.03,
+    "converted": 10,
+    "zombies": 12,
     "maxFleeStationarySeconds": 0,
-    "maxCornerDwellSeconds": 1.5666666666666667
+    "maxCornerDwellSeconds": 0.9
   },
   {
     "seed": 2026,
-    "seconds": 70.9,
-    "converted": 20,
-    "zombies": 22,
+    "seconds": 54.7,
+    "converted": 10,
+    "zombies": 12,
     "maxFleeStationarySeconds": 0,
-    "maxCornerDwellSeconds": 1.5666666666666667
+    "maxCornerDwellSeconds": 0
   }
 ]

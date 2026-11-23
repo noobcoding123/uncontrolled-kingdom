@@ -1,6 +1,17 @@
-# 失控王国 · 序章 v0.4.1
+# 失控王国 · 序章与农场 v0.5.0
 
-Cocos Creator 3.8.6 竖屏手游原型。先播放一页美漫开场，再进入湖畔村落，由希望女神的卡通头像介绍约定、引导选择与放置两只僵尸，自动追逐并感染 20 名村民。通关后播放收尾漫画，进入序章结算。
+Cocos Creator 3.8.6 竖屏手游原型。第一关为序章湖畔村落，现有 5 名农夫、5 名农妇，共 **10 人**；召唤两只僵尸完成感染后，可进入第一章第一节「微风小镇外农场」。
+
+## 第一章第一节 · 微风小镇外农场
+
+- 地图 **48×60 格、1536×1920 像素**，面积为第一关的 4.8 倍。原生 32 px 地块，包含玉米田、卷心菜地、南瓜地、幼苗地、池塘、道路、谷仓、农舍、粮仓、干草、蜂箱和带出入口的围栏。
+- 当前阶段提供地图及可玩的感染流程样例，暂放 10 名农夫、10 名农妇；第二关后续的敌人组合和关卡机制尚未设计。
+- 拖动画面平移视角；点击右上角小地图定位，拖动其中的金色视野框可连续改变屏幕显示的位置。视角在地图边缘自动限制，不会露出空白。
+- 小地图实时显示 **绿色方块＝我方单位，白色方块＝NPC**；转化后自动变绿，死亡单位移除。框的大小和位置对应屏幕当前可见的 20×30 格范围。
+- 拖动不会放置单位或扣库存，平移后的点击按世界坐标放置。可放置区域在农场南侧第 49–60 行，建筑、湖泊、围栏和树干不可放置。
+- 进入方式：第一关通关结算点「第一章第一节 · 微风小镇外农场」；也可从暂停菜单点「查看第一章农场」，或在 Creator 中直接打开 `assets/scenes/Farm.scene`。
+
+`npm run art:farm` 从已包含的原始素材重建地图、缩略图、阻挡和场景道具资源。地图全览在 `art/farm/farm-overview.png`，源数据在 `art/farm/breezewind-farm.json`。
 
 三个角色均支持八方向行走、奔跑和朝向。斜向寻路不会穿过水和树干的夹角，各方向移动速度一致。人物维持 64×64 帧、32 px 地形和略暗的中世纪配色。
 
@@ -55,11 +66,14 @@ Cocos Creator 3.8.6 竖屏手游原型。先播放一页美漫开场，再进入
 | `game/assets/scripts/core/Simulation.ts` | 数量、速度、警戒距离；八邻居 A*、逃跑、感染逻辑 |
 | `game/assets/scripts/TutorialController.ts` | 八方向动画、触屏放置、快捷栏和结算 |
 | `game/assets/scripts/PrologueView.ts` | 漫画阅读、女神头像与引导对话框 |
+| `game/assets/scripts/FarmMapView.ts` | 大地图、触屏平移、小地图视野框和单位标记 |
+| `game/assets/scripts/core/MapViewport.ts` | 世界坐标、视野边界与小地图换算 |
 | `game/assets/scripts/core/PrologueFlow.ts` | 约定、选择、放置、感染的事件驱动引导 |
 | `game/assets/resources/data/meadow-lake.json` | 20×30 地图阻挡、草地与树木 |
 | `art/v2/` | 原四方向 LPC 角色和地形，保留作为重建来源 |
 | `art/source/diagonals/` | 三个角色的斜向补绘源图和修改署名 |
 | `art/v3/` | 当前八方向图集、清单、方向对照预览 |
+| `art/farm/` | 农场全览、地图数据、衍生图与逐项来源 |
 | `game/LICENSES/` | 随游戏分发的素材署名与许可 |
 | `game/verification/` | 引擎实测记录与截图；按文件中的日期和版本区分历史记录 |
 
@@ -92,6 +106,8 @@ npm run prepare:game
 ## 美术许可与状态
 
 原 LPC Revised 选用图层采用 OGA-BY 3.0，支持按许可署名后商用。AI 辅助补绘的斜向部分是本项目修改，不是 LPC 原作者作品；保留原作署名及修改说明，见 `art/source/diagonals/ATTRIBUTION.txt`。游戏暂停菜单也提供署名。
+
+农场建筑来自 [LPC Farm](https://opengameart.org/content/lpc-farm)，CC-BY 4.0；作物来自 [LPC Crops](https://opengameart.org/content/lpc-crops)，CC-BY-SA 3.0+。组合后的农场地图美术按 CC-BY-SA 4.0 提供并包含源图和修改说明，详见 `game/LICENSES/farm/README.txt`；此项说明不改变游戏代码许可。
 
 当前为可玩的引导关卡开发版，尚未接入微信 SDK，也未完成 Android/微信真机验收。浏览器中的手机尺寸触屏模拟不等于真机测试。当前没有大门、关卡存档或商业化功能。
 

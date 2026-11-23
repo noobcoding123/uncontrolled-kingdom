@@ -1,0 +1,30 @@
+{
+  "built": "2026-11-23",
+  "tileSize": 32,
+  "dimensions": [
+    48,
+    60
+  ],
+  "sources": [
+    {
+      "url": "https://opengameart.org/content/lpc-farm",
+      "license": "CC-BY-4.0",
+      "file": "lpc-farm.zip",
+      "sha256": "b6f0d53aaa645582c919dac15ce8887b489ffe38958aa7e20f7cc0939d59919a"
+    },
+    {
+      "url": "https://opengameart.org/content/lpc-crops",
+      "license": "CC-BY-SA-3.0-or-later",
+      "file": "crops-v2.1.zip",
+      "sha256": "7213ca189733a4922aa93bc0e6d43e8ad38d0eea744ecfcc0593974c9db9cc11"
+    },
+    {
+      "url": "https://github.com/ElizaWy/LPC",
+      "license": "OGA-BY-3.0",
+      "file": "tilled_soil.png",
+      "sha256": "4b2bfa6d9b7140f50cdba08a39472e745f065bba65002fe331bcf39580e1a09f"
+    }
+  ],
+  "mapArtworkLicense": "CC-BY-SA-4.0",
+  "changes": "Crop and assemble original LPC art, compose farm buildings, lay out roads/fields/fences/pond; map source and derivatives supplied."
+}

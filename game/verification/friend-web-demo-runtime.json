@@ -1,0 +1,27 @@
+{
+  "date": "2026-11-24",
+  "version": "0.8.1",
+  "kind": "Cocos Creator production Web Mobile build",
+  "buildCode": 36,
+  "phone": {
+    "width": 393,
+    "height": 852,
+    "dpr": 2,
+    "realTouch": true
+  },
+  "desktop": {
+    "width": 1100,
+    "height": 900,
+    "loaded": true
+  },
+  "tutorialVictory": true,
+  "farmSceneSwitch": true,
+  "guardDialogue": {
+    "speaker": "王国士兵",
+    "text": "什么人？经过这里必须出示证件",
+    "paused": true
+  },
+  "codexLoaded": true,
+  "continuousSummonConsumedTwo": true,
+  "runtimeErrors": []
+}

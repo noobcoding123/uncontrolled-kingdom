@@ -1,7 +1,7 @@
 /** Event-driven prologue guidance. Dialogue never advances on a timer. */
 import { SummonKind } from './Simulation';
 export type GuideStage = 'stone' | 'chaos' | 'promise' | 'select' | 'place-first' | 'place-second' | 'observe' | 'spread' | 'complete'
-  | 'farm-arrival' | 'farm-power' | 'farm-gift' | 'farm-place' | 'farm-observe' | 'farm-complete';
+  | 'farm-arrival' | 'farm-power' | 'farm-gift' | 'farm-warning' | 'farm-place' | 'farm-observe' | 'farm-complete';
 
 const DIALOGUE: Record<GuideStage, string> = {
   stone: '我是希望女神，被封印在这里。\n取来国库的勇者之石，我就送你回家。',
@@ -16,6 +16,7 @@ const DIALOGUE: Record<GuideStage, string> = {
   'farm-arrival': '这里是离我们最近的微风小镇。\n眼前这片农场，就在小镇外。',
   'farm-power': '制造更多混乱，我就能恢复更多实力。\n这样，我们离勇者之石也能更近一步。',
   'farm-gift': '我把召唤骷髅兵的力量借给你。\n5点生命、10点伤害；击杀不会感染。',
+  'farm-warning': '什么人？经过这里必须出示证件',
   'farm-place': '点击绿色空地召唤。红点是王国士兵。\n集结部队进攻，他们会主动反击。',
   'farm-observe': '召唤已用完，等他们制造更多混乱。\n拖动画面或小地图，查看农场各处。',
   'farm-complete': '农场的混乱让我恢复了一些实力。\n继续前进，微风小镇就在前方。',
@@ -37,15 +38,18 @@ export class PrologueFlow {
     if (this.stage === 'observe' && this.sawAlert) return '村民发现了僵尸，正在逃跑。\n别担心，僵尸会自动追上他们。';
     return DIALOGUE[this.stage];
   }
-  get hasDialogue(): boolean { return ['stone','chaos','promise','farm-arrival','farm-power','farm-gift'].includes(this.stage); }
+  get hasDialogue(): boolean { return ['stone','chaos','promise','farm-arrival','farm-power','farm-gift','farm-warning'].includes(this.stage); }
+  get speaker(): 'goddess' | 'soldier' { return this.stage === 'farm-warning' ? 'soldier' : 'goddess'; }
+  get speakerName(): string { return this.speaker === 'soldier' ? '王国士兵' : '希望女神'; }
   get canDeploy(): boolean { return !this.hasDialogue && this.stage !== 'select' && this.stage !== 'complete' && this.stage !== 'farm-complete'; }
-  get skeletonUnlocked(): boolean { return this.mode === 'farm' && !this.hasDialogue; }
+  get skeletonUnlocked(): boolean { return this.mode === 'farm' && !['farm-arrival','farm-power','farm-gift'].includes(this.stage); }
   get highlightSummon(): SummonKind { return this.mode === 'farm' ? 'skeleton' : 'zombie'; }
   get dialogueProgress(): string {
+    if (this.stage === 'farm-warning') return '士兵盘问';
     const pages = this.mode === 'farm' ? ['farm-arrival','farm-power','farm-gift'] : ['stone','chaos','promise'];
     return `${this.mode === 'farm' ? '农场提示' : '约定'} ${pages.indexOf(this.stage) + 1} / 3`;
   }
-  get actionText(): string { return this.stage === 'farm-gift' ? '接受能力 · 开始行动' : this.stage === 'promise' ? '记住约定 · 开始召唤' : '听她说下去 →'; }
+  get actionText(): string { return this.stage === 'farm-warning' ? '开始行动 →' : this.stage === 'farm-gift' ? '接受能力 →' : this.stage === 'promise' ? '记住约定 · 开始召唤' : '听她说下去 →'; }
 
   advance(): void {
     if (this.stage === 'stone') this.stage = 'chaos';
@@ -53,7 +57,8 @@ export class PrologueFlow {
     else if (this.stage === 'promise') this.stage = 'select';
     else if (this.stage === 'farm-arrival') this.stage = 'farm-power';
     else if (this.stage === 'farm-power') this.stage = 'farm-gift';
-    else if (this.stage === 'farm-gift') this.stage = 'select';
+    else if (this.stage === 'farm-gift') this.stage = 'farm-warning';
+    else if (this.stage === 'farm-warning') this.stage = 'select';
   }
   selectZombie(): void { this.selectSummon('zombie'); }
   selectSummon(kind: SummonKind): void {

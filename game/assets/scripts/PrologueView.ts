@@ -28,15 +28,16 @@ export class PrologueView {
   constructor(
     private root: Node,
     private flow: PrologueFlow,
-    portrait: SpriteFrame,
+    private goddessPortrait: SpriteFrame,
     private loadFrame: (id: string) => Promise<SpriteFrame>,
     advance: () => void,
+    private soldierPortrait?: SpriteFrame,
   ) {
     this.guide = this.node('GoddessGuide', root, 640, 100, 0, -493);
     this.guide.addComponent(BlockInputEvents);
     this.backdrop = this.guide.addComponent(Graphics);
     this.portrait = this.node('HopeGoddessPortrait', this.guide, 90, 90);
-    const face = this.portrait.addComponent(Sprite); face.sizeMode = Sprite.SizeMode.CUSTOM; face.spriteFrame = portrait;
+    const face = this.portrait.addComponent(Sprite); face.sizeMode = Sprite.SizeMode.CUSTOM; face.spriteFrame = this.goddessPortrait;
     this.name = this.label(this.guide, '希望女神', -263, -40, 110, 24, 17, '#F4CB70');
     this.hint = this.label(this.guide, '', 54, 0, 500, 82, 23);
     this.hint.horizontalAlign = Label.HorizontalAlign.LEFT;
@@ -48,11 +49,16 @@ export class PrologueView {
 
   refresh(): void {
     const talking = this.flow.hasDialogue;
+    const soldier = this.flow.speaker === 'soldier';
+    this.portrait.getComponent(Sprite)!.spriteFrame = soldier ? this.soldierPortrait ?? this.goddessPortrait : this.goddessPortrait;
+    this.portrait.name = soldier ? 'SoldierPortrait' : 'HopeGoddessPortrait';
+    this.name.string = this.flow.speakerName;
+    this.name.color = Color.fromHEX(new Color(), soldier ? '#C7D7DC' : '#F4CB70');
     this.guide.setPosition(0, talking ? -431 : -493);
     this.guide.getComponent(UITransform)!.setContentSize(640, talking ? 210 : 100);
     this.backdrop.clear();
-    this.backdrop.fillColor = Color.fromHEX(new Color(), '#23352D');
-    this.backdrop.strokeColor = Color.fromHEX(new Color(), '#B59B60'); this.backdrop.lineWidth = 2;
+    this.backdrop.fillColor = Color.fromHEX(new Color(), soldier ? '#26343B' : '#23352D');
+    this.backdrop.strokeColor = Color.fromHEX(new Color(), soldier ? '#91A8B2' : '#B59B60'); this.backdrop.lineWidth = 2;
     this.backdrop.roundRect(-320, talking ? -105 : -50, 640, talking ? 210 : 100, 10);
     this.backdrop.fill(); this.backdrop.stroke();
     this.portrait.setPosition(talking ? -249 : -263, talking ? 27 : 9);

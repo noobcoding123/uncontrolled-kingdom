@@ -1,0 +1,8 @@
+Mode: built-in image_gen, transparent_background=true.
+Use case: stylized-concept. Asset type: one transparent-background small dialogue portrait for a medieval mobile game. Create a NEW portrait of a common kingdom guard, referencing image 1 ONLY for the crisp black comic ink linework and warm flat colored shading used by the existing goddess portrait, and image 2 ONLY for the guard's identity and clothing: plain silver steel helmet with a central ridge, dark navy blue gambeson, muted brown leather straps and steel shoulder armor. Head and upper shoulders of an adult male guard, stern alert eyebrows and slightly open mouth as he challenges a traveler for papers. Clear readable eyes, normal human face, no visor covering face. Frontal three-quarter view, centered head-and-shoulders composition filling the square with 8 percent safe padding. The helmet is fully inside the frame. Slightly dark medieval mood without horror. Clean warm cream skin, restrained blue and steel grey palette, same coherent comic illustration style as image 1. No halo, no divine symbols, no text, no letters, no caption, no watermark, no weapon, no other people, no scene or scenery. Actual transparent alpha background, clean silhouette suitable to display at 80 to 128 pixels. Output a single square head-and-shoulders portrait, not a sprite sheet.
+
+Image 1: game/assets/resources/story/prologue-v2/hope-goddess.png
+Image 2: art/v3/soldier-directions-preview.png
+Original result: kingdom-soldier-source.png (1280x1280, transparent RGBA).
+Runtime asset: game/assets/resources/story/prologue-v2/kingdom-soldier.png (256x256, alpha preserved).
+Import processing: proportional downscale to 256x256; no semantic edits or background replacement.

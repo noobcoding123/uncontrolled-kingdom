@@ -1,0 +1,57 @@
+{
+  "date": "2026-11-24",
+  "version": "0.8.1",
+  "engine": "Cocos Creator 3.8.6",
+  "method": "Actual phone-size Creator preview with touch input. Prologue completion is a save fixture; current local editor map is preserved.",
+  "viewport": {
+    "width": 393,
+    "height": 852,
+    "dpr": 2
+  },
+  "order": [
+    {
+      "stage": "farm-arrival",
+      "speaker": "希望女神"
+    },
+    {
+      "stage": "farm-power",
+      "speaker": "希望女神"
+    },
+    {
+      "stage": "farm-gift",
+      "speaker": "希望女神"
+    },
+    {
+      "stage": "farm-warning",
+      "speaker": "王国士兵"
+    }
+  ],
+  "warning": {
+    "stage": "farm-warning",
+    "speaker": "王国士兵",
+    "text": "什么人？经过这里必须出示证件",
+    "portrait": "SoldierPortrait",
+    "textureSize": 256,
+    "paused": true,
+    "canDeploy": false,
+    "unlocked": true,
+    "stock": [
+      3,
+      3
+    ],
+    "elapsed": 0
+  },
+  "dialogueFreezesUnits": true,
+  "afterAcknowledgement": {
+    "stage": "select",
+    "paused": false,
+    "portrait": "HopeGoddessPortrait",
+    "speaker": "希望女神",
+    "stock": [
+      3,
+      3
+    ]
+  },
+  "runtimeErrors": [],
+  "screenshot": "soldier-dialogue-mobile.png"
+}

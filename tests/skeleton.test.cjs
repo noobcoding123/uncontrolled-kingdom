@@ -54,7 +54,11 @@ test('farm goddess pages unlock the skeleton only after accepting the new abilit
  const f=new PrologueFlow('farm');assert.equal(f.stage,'farm-arrival');assert.equal(f.hasDialogue,true);assert.equal(f.canDeploy,false);
  assert.match(f.text,/最近.*微风小镇/);assert.match(f.text,/农场/);f.selectSummon('skeleton');assert.equal(f.stage,'farm-arrival');
  f.advance();assert.match(f.text,/更多混乱.*恢复更多实力/);f.advance();assert.match(f.text,/召唤骷髅兵/);assert.equal(f.skeletonUnlocked,false);
- assert.equal(f.actionText,'接受能力 · 开始行动');f.advance();assert.equal(f.skeletonUnlocked,true);assert.equal(f.highlightSummon,'skeleton');
+ assert.equal(f.actionText,'接受能力 →');f.advance();assert.equal(f.skeletonUnlocked,true);assert.equal(f.highlightSummon,'skeleton');
+ assert.equal(f.stage,'farm-warning');assert.equal(f.speaker,'soldier');assert.equal(f.speakerName,'王国士兵');
+ assert.equal(f.text,'什么人？经过这里必须出示证件');assert.equal(f.canDeploy,false);assert.equal(f.hasDialogue,true);
+ f.selectSummon('skeleton');assert.equal(f.stage,'farm-warning');assert.equal(f.actionText,'开始行动 →');
+ f.advance();assert.equal(f.stage,'select');assert.equal(f.hasDialogue,false);assert.equal(f.speakerName,'希望女神');
  f.selectSummon('skeleton');assert.equal(f.canDeploy,true);f.deployed(5);f.converted();f.killed();assert.equal(f.stage,'farm-place');
  f.deployed(0);assert.equal(f.stage,'farm-observe');assert.match(f.text,/不会产生新单位/);f.won();assert.equal(f.stage,'farm-complete');assert.equal(f.canDeploy,false);
  f.restart();assert.equal(f.stage,'select');assert.equal(f.skeletonUnlocked,true);f.selectZombie();assert.equal(f.canDeploy,true);

@@ -1,0 +1,9 @@
+{
+  "asset": "assets/resources/story/prologue-v2/kingdom-soldier.png",
+  "created": "2026-11-24",
+  "method": "Built-in image_gen; alpha preserved when resized to 256x256",
+  "source": "art/story/portraits/kingdom-soldier-source.png",
+  "prompt": "art/story/portraits/kingdom-soldier-prompt.txt",
+  "references": ["story/prologue-v2/hope-goddess.png", "art/v3/soldier-directions-preview.png"],
+  "note": "New AI-assisted dialogue portrait. Existing character and LPC source credits remain in the project. No original LPC artist is credited as drawing this new portrait."
+}

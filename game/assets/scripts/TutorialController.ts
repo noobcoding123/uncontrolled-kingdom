@@ -108,7 +108,7 @@ export class TutorialController extends Component {
       if (!response.ok) throw Error('编辑器测试数据读取失败，请保持本地编辑器运行');
       edited = await response.json();
     }
-    const paths = ['map/ground', 'map/tree', 'story/prologue-v2/hope-goddess', 'story/prologue-v2/01-exile',
+    const paths = ['map/ground', 'map/tree', 'story/prologue-v2/hope-goddess', 'story/prologue-v2/kingdom-soldier', 'story/prologue-v2/01-exile',
       ...(farm ? ['map/farm/ground', 'map/farm/minimap', ...FARM_PROP_KINDS.map(kind => 'map/farm/' + kind)] : []),
       ...['farmer','farmwoman','zombie','skeleton','soldier'].flatMap(kind =>
         ['idle','walk','run', ...(['zombie','skeleton','soldier'].includes(kind) ? ['attack'] : [])]
@@ -255,7 +255,8 @@ export class TutorialController extends Component {
     this.label(this.root, farm ? `制造混乱 · 清除 ${model.totalHumans} 名敌方` : `感染全部 ${model.totalHumans} 名村民`, farm ? 130 : 58, -688, farm ? 360 : 430, 32, farm ? 20 : 22);
     this.selected = false;
     this.prologue = new PrologueView(this.root, this.guideFlow,
-      this.frames.get('story/prologue-v2/hope-goddess')![0], id => this.loadStoryFrame(id), () => this.advanceGuide());
+      this.frames.get('story/prologue-v2/hope-goddess')![0], id => this.loadStoryFrame(id), () => this.advanceGuide(),
+      this.frames.get('story/prologue-v2/kingdom-soldier')![0]);
     this.hint = this.prologue.hint;
     this.inspector = new UnitInspector(this.root, this.feedback.effectsLayer, this.frames);
   }

@@ -3,6 +3,7 @@ import { LevelData, Unit, isFriendly } from './core/Simulation';
 import { MapViewport } from './core/MapViewport';
 
 export const FARM_PROP_KINDS = ['barn', 'farmhouse', 'silo', 'stable', 'hay', 'trough', 'beehives'];
+export const TOWN_PROP_KINDS = ['townhouse', 'redhouse', 'chapel', 'inn', 'market', 'fountain'];
 export class FarmMapView {
   readonly board: Node; readonly world: Node; readonly actors: Node; readonly placement: Graphics;
   readonly viewport: MapViewport; readonly minimap: Node;
@@ -11,14 +12,14 @@ export class FarmMapView {
   private minimapOffset: { x: number; y: number } | null = null;
 
   constructor(private root: Node, private level: LevelData, frames: Map<string, SpriteFrame[]>,
-    deploymentMinRow: number, private cancelInput: () => void) {
+    deploymentMinRow: number, private cancelInput: () => void, private theme: 'farm' | 'town' = 'farm') {
     const width = level.width * level.tileSize, height = level.height * level.tileSize;
     this.viewport = new MapViewport(width, height);
-    this.viewport.moveTo(8 * 32, height - 960);
+    this.viewport.moveTo(theme === 'town' ? (width - 640) / 2 : 8 * 32, height - 960);
     this.board = this.node('Map', root, 640, 960, 0, 40);
     this.board.addComponent(Mask).type = Mask.Type.GRAPHICS_RECT;
-    this.world = this.node('FarmWorld', this.board, 640, 960);
-    this.sprite(this.world, 'Ground', frames.get('map/farm/ground')![0], width, height, width / 2 - 320, 480 - height / 2);
+    this.world = this.node(theme === 'town' ? 'TownWorld' : 'FarmWorld', this.board, 640, 960);
+    this.sprite(this.world, 'Ground', frames.get(`map/${theme}/ground`)![0], width, height, width / 2 - 320, 480 - height / 2);
     this.placement = this.node('PlacementArea', this.world, width, height).addComponent(Graphics);
     this.placement.fillColor = new Color(130, 235, 100, 32);
     this.placement.strokeColor = new Color(185, 241, 132, 110); this.placement.lineWidth = 1;
@@ -31,7 +32,7 @@ export class FarmMapView {
     const objects = [...level.trees.map(t => ({ kind: 'tree', x: t.x + 0.5, y: t.y + 1, depthY: t.y + 0.65 })),
       ...(level.props ?? []).map(p => ({ ...p, depthY: p.y }))];
     for (const p of objects) {
-      const frame = frames.get(p.kind === 'tree' ? 'map/tree' : 'map/farm/' + p.kind)![0];
+      const frame = frames.get(p.kind === 'tree' ? 'map/tree' : `map/${theme}/` + p.kind)![0];
       const sprite = this.sprite(this.actors, p.kind, frame, frame.rect.width, frame.rect.height, p.x * 32 - 320, 480 - p.y * 32);
       sprite.node.getComponent(UITransform)!.setAnchorPoint(0.5, 0);
       this.treeDepths.push({ node: sprite.node, x: p.x, y: p.depthY, opacity: sprite.node.addComponent(UIOpacity) });
@@ -40,7 +41,7 @@ export class FarmMapView {
     panel.fillColor = new Color(22, 33, 28); panel.strokeColor = new Color(128, 142, 99); panel.lineWidth = 2;
     panel.rect(-74, -94, 148, 188); panel.fill(); panel.stroke();
     this.minimap = this.node('FarmMinimap', panel.node, 128, 160, 0, 5);
-    this.sprite(this.minimap, 'Terrain', frames.get('map/farm/minimap')![0], 128, 160);
+    this.sprite(this.minimap, 'Terrain', frames.get(`map/${theme}/minimap`)![0], 128, 160);
     this.viewFrame = this.node('ViewportFrame', this.minimap, 128, 160).addComponent(Graphics);
     this.markers = this.node('UnitMarkers', this.minimap, 128, 160).addComponent(Graphics);
     for (const [text, x, color] of [['我方', -47, new Color(91, 238, 100)], ['村民', 0, Color.WHITE], ['敌军', 47, new Color(239, 85, 77)]] as const) {
@@ -104,5 +105,5 @@ export class FarmMapView {
       g.rect(x - 2.5, y - 2.5, 5, 5); g.fill();
     }
   }
-  resetView(): void { this.viewport.moveTo(8 * 32, this.viewport.mapHeight - 960); this.refreshView(); }
+  resetView(): void { this.viewport.moveTo(this.theme === 'town' ? (this.viewport.mapWidth - 640) / 2 : 8 * 32, this.viewport.mapHeight - 960); this.refreshView(); }
 }

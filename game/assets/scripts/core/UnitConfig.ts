@@ -1,4 +1,4 @@
-export const UNIT_KINDS = ['zombie', 'skeleton', 'soldier', 'farmer', 'farmwoman'] as const;
+export const UNIT_KINDS = ['zombie', 'skeleton', 'brute', 'soldier', 'farmer', 'farmwoman'] as const;
 export type ConfiguredUnitKind = typeof UNIT_KINDS[number];
 export interface UnitProfile {
   maxHp: number; attackDamage: number; attacksPerSecond: number; maxMana: number;
@@ -12,7 +12,9 @@ export function parseUnitConfig(value: unknown): UnitConfig {
   if (!config || config.version !== 1 || !config.units) throw Error('单位配置版本不正确');
   const units = {} as UnitConfig['units'];
   for (const kind of UNIT_KINDS) {
-    const profile = config.units[kind];
+    const profile = config.units[kind] ?? (kind === 'brute' && config.units.zombie ? {
+      ...config.units.zombie, maxHp: config.units.zombie.maxHp * 3, attackDamage: 15, walkSpeed: 0,
+    } : undefined);
     if (!profile || typeof profile !== 'object') throw Error('缺少单位配置：' + kind);
     const fields = ['maxHp', 'attackDamage', 'attacksPerSecond', 'maxMana', 'walkSpeed', 'runSpeed'] as const;
     for (const field of fields) {
@@ -29,5 +31,9 @@ export function parseUnitConfig(value: unknown): UnitConfig {
       attacksPerSecond: profile.attacksPerSecond, maxMana: profile.maxMana,
       walkSpeed: profile.walkSpeed, runSpeed: profile.runSpeed };
   }
+  // These two attributes intentionally follow the basic zombie's edited values.
+  units.brute.maxHp = units.zombie.maxHp * 3;
+  units.brute.runSpeed = units.zombie.runSpeed;
+  units.brute.walkSpeed = 0;
   return { version: 1, units };
 }

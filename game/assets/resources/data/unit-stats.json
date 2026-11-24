@@ -40,6 +40,14 @@
       "maxMana": 0,
       "walkSpeed": 1.2,
       "runSpeed": 3.3
+    },
+    "brute": {
+      "maxHp": 30,
+      "attackDamage": 15,
+      "attacksPerSecond": 2.3529411764705883,
+      "maxMana": 0,
+      "walkSpeed": 0,
+      "runSpeed": 3.75
     }
   }
 }

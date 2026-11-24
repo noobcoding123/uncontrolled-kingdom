@@ -2,11 +2,11 @@
   "project_id": "appgprj_6b058858bbe88191a72ed5b0c5fb552f",
   "url": "https://uncontrolled-kingdom-play-20261124.upbeatecho16.chatgpt.site",
   "access_mode": "public",
-  "game_version": "0.8.1",
-  "site_version": 1,
-  "version_id": "appgprj_6b058858bbe88191a72ed5b0c5fb552f~appgver_fa91cbbaf37481919a1dd94f4a57ad74",
-  "deployment_id": "appgdep_6b0589b1994c8191a1e8e3a2e306fd88",
-  "site_commit": "456b6e695885fd3a674802ff5f327991b2e357f1",
+  "game_version": "0.9.0",
+  "site_version": 2,
+  "version_id": "appgprj_6b058858bbe88191a72ed5b0c5fb552f~appgver_2ccd3279a948819181125fd6628980d0",
+  "deployment_id": "appgdep_6b0595491d0881919af7f4b99d70928a",
+  "site_commit": "30f034236c8656700574e3afc2a07c82dfd0f7a4",
   "source_checkout": "artifacts/sites/uncontrolled-kingdom-play",
   "static_directory": "dist"
 }

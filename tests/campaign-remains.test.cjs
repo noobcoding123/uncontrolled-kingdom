@@ -9,7 +9,7 @@ function fight(kind){
   assert.equal(sim.phase,'won');return sim;
 }
 test('chapter numbering and scenes remain 0=prologue and 1=farm',()=>{
-  assert.deepEqual(LEVELS.map(l=>[l.id,l.scene]),[[0,'Tutorial'],[1,'Farm']]);
+  assert.deepEqual(LEVELS.map(l=>[l.id,l.scene]),[[0,'Tutorial'],[1,'Farm'],[2,'Town']]);
   const save=new CampaignProgress();assert.equal(save.canEnter(0),true);assert.equal(save.canEnter(1),false);
   save.complete(0);assert.equal(save.canEnter(1),true);assert.equal(save.isComplete(1),false);
 });

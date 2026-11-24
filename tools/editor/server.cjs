@@ -65,7 +65,7 @@ async function preview(root, mapId) {
     if (Date.now() - started > 60000) throw Error('Cocos 脚本仍在导入，请稍后再次测试');
     await new Promise(resolve => setTimeout(resolve, 500));
   }
-  const scene = JSON.parse(await fs.readFile(path.join(root, 'game/assets/scenes', mapId === 'farm' ? 'Farm.scene.meta' : 'Tutorial.scene.meta'), 'utf8'));
+  const scene = JSON.parse(await fs.readFile(path.join(root, 'game/assets/scenes', mapId === 'town' ? 'Town.scene.meta' : mapId === 'farm' ? 'Farm.scene.meta' : 'Tutorial.scene.meta'), 'utf8'));
   return `http://127.0.0.1:7456/?autoReload=false&scene=${scene.uuid}&editorLevel=${mapId}`;
 }
 async function createEditorServer({ root = path.resolve(__dirname, '../..'), port = 7460 } = {}) {
@@ -74,17 +74,17 @@ async function createEditorServer({ root = path.resolve(__dirname, '../..'), por
     try {
       const url = new URL(request.url, 'http://127.0.0.1:' + port);
       const expectedHost = request.headers.host;
-      const playtest = request.method === 'GET' && (/^\/api\/playtest\/(farm|tutorial)$/.test(url.pathname) || /^\/assets\/playtest\/(farm|tutorial)\/(ground|minimap)\.png$/.test(url.pathname));
+      const playtest = request.method === 'GET' && (/^\/api\/playtest\/(farm|tutorial|town)$/.test(url.pathname) || /^\/assets\/playtest\/(farm|tutorial|town)\/(ground|minimap)\.png$/.test(url.pathname));
       const cocosOrigin = ['http://127.0.0.1:7456','http://localhost:7456'].includes(request.headers.origin);
       if (request.headers.origin && new URL(request.headers.origin).host !== expectedHost && !(playtest && cocosOrigin)) throw Object.assign(Error('请从本地编辑器页面保存'), { status: 403 });
       if (playtest && cocosOrigin) response.setHeader('Access-Control-Allow-Origin', request.headers.origin);
-      const playtestData = url.pathname.match(/^\/api\/playtest\/(farm|tutorial)$/);
+      const playtestData = url.pathname.match(/^\/api\/playtest\/(farm|tutorial|town)$/);
       if (playtestData && request.method === 'GET') return reply(response, 200, {
         level: await store.readJson(MAPS[playtestData[1]].data), unitConfig: await store.readJson('game/assets/resources/data/unit-stats.json'), revision: await store.revision(),
       });
-      const playtestImage = url.pathname.match(/^\/assets\/playtest\/(farm|tutorial)\/(ground|minimap)\.png$/);
+      const playtestImage = url.pathname.match(/^\/assets\/playtest\/(farm|tutorial|town)\/(ground|minimap)\.png$/);
       if (playtestImage && request.method === 'GET') {
-        const file = playtestImage[2] === 'minimap' ? 'game/assets/resources/map/farm/minimap.png' : MAPS[playtestImage[1]].ground;
+        const file = playtestImage[2] === 'minimap' ? `game/assets/resources/map/${playtestImage[1]}/minimap.png` : MAPS[playtestImage[1]].ground;
         return reply(response, 200, await fs.readFile(store.file(file)), 'image/png');
       }
       if (request.method === 'GET' && url.pathname === '/api/project') {
@@ -103,11 +103,11 @@ async function createEditorServer({ root = path.resolve(__dirname, '../..'), por
       if (url.pathname === '/api/health') return reply(response, 200, { app: 'uncontrolled-kingdom-editor', root: store.root });
       const tile = url.pathname.match(/^\/assets\/tile\/([a-z_]+)\.png$/);
       if (tile) return reply(response, 200, await store.tile(tile[1]), 'image/png');
-      const base = url.pathname.match(/^\/assets\/base\/(tutorial|farm)\.png$/);
+      const base = url.pathname.match(/^\/assets\/base\/(tutorial|farm|town)\.png$/);
       if (base) return reply(response, 200, await fs.readFile(store.file(`art/editor/bases/${base[1]}.png`)), 'image/png');
       const prop = url.pathname.match(/^\/assets\/prop\/([a-z]+)\.png$/);
-      if (prop && PROP_KINDS.includes(prop[1])) return reply(response, 200, await fs.readFile(store.file(`game/assets/resources/map/farm/${prop[1]}.png`)), 'image/png');
-      const actor = url.pathname.match(/^\/assets\/unit\/(zombie|skeleton|soldier|farmer|farmwoman)\.png$/);
+      if (prop && PROP_KINDS.includes(prop[1])) return reply(response, 200, await fs.readFile(store.file(`game/assets/resources/map/${store.props[prop[1]].theme}/${prop[1]}.png`)), 'image/png');
+      const actor = url.pathname.match(/^\/assets\/unit\/(zombie|skeleton|brute|soldier|farmer|farmwoman)\.png$/);
       if (actor) return reply(response, 200, await fs.readFile(store.file(`game/assets/resources/characters/${actor[1]}/idle.png`)), 'image/png');
       if (url.pathname === '/assets/tree.png') return reply(response, 200, await fs.readFile(store.file('game/assets/resources/map/tree.png')), 'image/png');
       const pages = { '/': ['index.html', 'text/html; charset=utf-8'], '/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/style.css': ['style.css', 'text/css; charset=utf-8'] };

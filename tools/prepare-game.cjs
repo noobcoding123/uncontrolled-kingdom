@@ -23,8 +23,8 @@ async function main() {
   write('game/assets/resources/data/meadow-lake.json', level);
   copy('art/v2/maps/ground.png', 'map/ground.png');
   copy('art/v2/environment/tree.png', 'map/tree.png');
-  for (const kind of ['farmer','farmwoman','zombie','skeleton','soldier']) for (const action of ['idle','walk','run']) copy(`art/v3/characters/${kind}/${action}.png`, `characters/${kind}/${action}.png`);
-  for (const kind of ['zombie','skeleton','soldier']) copy(`art/v3/characters/${kind}/attack.png`, `characters/${kind}/attack.png`);
+  for (const kind of ['farmer','farmwoman','zombie','skeleton','brute','soldier']) for (const action of ['idle','walk','run']) copy(`art/v3/characters/${kind}/${action}.png`, `characters/${kind}/${action}.png`);
+  for (const kind of ['zombie','skeleton','brute','soldier']) copy(`art/v3/characters/${kind}/attack.png`, `characters/${kind}/attack.png`);
   for (const name of fs.readdirSync(path.join(root,'art/v2/licenses'))) {
     const dest=path.join(root,'game/LICENSES/lpc',name); fs.mkdirSync(path.dirname(dest),{recursive:true}); fs.copyFileSync(path.join(root,'art/v2/licenses',name),dest);
   }

@@ -1,0 +1,24 @@
+{
+  "generated": "2026-11-24",
+  "mode": "built-in image_gen",
+  "promptSet": "art/source/town-and-brute-prompts.json",
+  "sources": [
+    {
+      "file": "art/source/town/props-source.png",
+      "sha256": "72094591b5880926e496f750940713a64d222c24f2748d110d71b6b51f058b9f"
+    }
+  ],
+  "tileSize": 32,
+  "mapTiles": [
+    64,
+    80
+  ],
+  "props": [
+    "townhouse",
+    "redhouse",
+    "chapel",
+    "inn",
+    "market",
+    "fountain"
+  ]
+}

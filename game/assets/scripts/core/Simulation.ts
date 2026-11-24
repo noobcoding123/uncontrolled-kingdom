@@ -6,14 +6,15 @@ export interface LevelData {
   blocked: boolean[][]; trees: Point[]; ground: string[][];
   props?: { kind: string; x: number; y: number }[];
   soldierSpawns?: Point[];
+  spawnArea?: { minX: number; maxX: number; minY: number; maxY: number };
   gameplay?: { farmerCount: number; farmwomanCount: number; deploymentMinRow: number;
-    initialZombies: number; initialSkeletons: number };
+    initialZombies: number; initialSkeletons: number; initialBrutes?: number };
 }
-export type SummonKind = 'zombie' | 'skeleton';
+export type SummonKind = 'zombie' | 'skeleton' | 'brute';
 export type UnitKind = SummonKind | 'farmer' | 'farmwoman' | 'soldier';
-export const isFriendly = (unit: { kind: UnitKind }): boolean => unit.kind === 'zombie' || unit.kind === 'skeleton';
+export const isFriendly = (unit: { kind: UnitKind }): boolean => unit.kind === 'zombie' || unit.kind === 'skeleton' || unit.kind === 'brute';
 export type Phase = 'ready' | 'running' | 'won' | 'lost';
-export type UnitState = 'idle' | 'walk' | 'run' | 'attacking' | 'captured';
+export type UnitState = 'idle' | 'walk' | 'run' | 'attacking' | 'captured' | 'recovering';
 export interface CombatStats {
   hp: number; maxHp: number; attackDamage: number; attackInterval: number; infectsOnKill: boolean;
   mana: number; maxMana: number;
@@ -33,6 +34,7 @@ export interface Unit extends Point, CombatStats {
   direction: Direction;
   alerted: boolean; path: Point[]; targetId: number | null;
   grabbedBy: number | null; attackElapsed: number; nextDecision: number;
+  stamina: number; maxStamina: number; staminaCooldown: number;
 }
 /** Persistent battlefield remains; separate from live units and ready for a future resurrection system. */
 export interface Remains extends Point {
@@ -45,11 +47,12 @@ export type GameEvent = Point & { id: number } & (
   { type: 'died'; sourceId: number; friendly: boolean }
 );
 export interface Rules {
-  initialZombies: number; initialSkeletons: number; farmerCount: number; farmwomanCount: number;
+  initialZombies: number; initialSkeletons: number; initialBrutes: number; farmerCount: number; farmwomanCount: number;
   deploymentMinRow: number; detectionRadius: number;
   humanWalkSpeed: number; humanRunSpeed: number; zombieRunSpeed: number; skeletonRunSpeed: number;
   zombieAttackDamage: number; zombieMaxHp: number; humanMaxHp: number; zombieAttackInterval: number;
   skeletonMaxHp: number; skeletonAttackDamage: number; skeletonAttackInterval: number;
+  bruteAttackDamage: number; bruteRunDuration: number; bruteRecoveryTime: number;
   soldierCount: number; soldierMaxHp: number; soldierAttackDamage: number;
   soldierAttackSpeedMultiplier: number; soldierRunSpeed: number; soldierPositions?: Point[];
   contactRadius: number; seed: number; humanPositions?: Point[];
@@ -57,12 +60,13 @@ export interface Rules {
   unitStats?: Record<UnitKind, UnitProfile>;
 }
 export const DEFAULT_RULES: Rules = {
-  initialZombies: 2, initialSkeletons: 0, farmerCount: 5, farmwomanCount: 5,
+  initialZombies: 2, initialSkeletons: 0, initialBrutes: 0, farmerCount: 5, farmwomanCount: 5,
   deploymentMinRow: 20, detectionRadius: 4,
   humanWalkSpeed: 0.8 * 1.5, humanRunSpeed: 2.2 * 1.5, zombieRunSpeed: 2.5 * 1.5, skeletonRunSpeed: 2.5 * 1.5,
   // Two delayed hits at 0.425s and 0.85s preserve the original contact-to-infection duration.
   zombieAttackDamage: 5, zombieMaxHp: 10, humanMaxHp: 10, zombieAttackInterval: 0.85 / 2,
   skeletonMaxHp: 5, skeletonAttackDamage: 10, skeletonAttackInterval: 0.425,
+  bruteAttackDamage: 15, bruteRunDuration: 5, bruteRecoveryTime: 1.5,
   soldierCount: 0, soldierMaxHp: 15, soldierAttackDamage: 5,
   soldierAttackSpeedMultiplier: 1.2, soldierRunSpeed: 3.3,
   contactRadius: 0.6, seed: 20261120,
@@ -143,7 +147,7 @@ export function findPath(blocked: boolean[][], start: Point, goal: Point): Point
 export class Simulation {
   readonly level: LevelData; readonly rules: Rules;
   units: Unit[] = []; remains: Remains[] = []; phase: Phase = 'ready'; paused = false; elapsed = 0;
-  remainingZombies = 0; remainingSkeletons = 0; converted = 0; deadHumans = 0; deadFriendlies = 0; totalHumans = 0;
+  remainingZombies = 0; remainingSkeletons = 0; remainingBrutes = 0; converted = 0; deadHumans = 0; deadFriendlies = 0; totalHumans = 0;
   private clock = 0; private accumulator = 0; private nextId = 1; private randomState = 1;
   private events: GameEvent[] = [];
   private escapePlans = new Map<number, { goal: Point; until: number; trail: Point[] }>();
@@ -155,7 +159,7 @@ export class Simulation {
       throw Error('转化后的跟随概率必须在 0 到 1 之间');
     }
     for (const key of ['zombieAttackDamage', 'zombieMaxHp', 'humanMaxHp', 'zombieAttackInterval',
-      'skeletonMaxHp', 'skeletonAttackDamage', 'skeletonAttackInterval',
+      'skeletonMaxHp', 'skeletonAttackDamage', 'skeletonAttackInterval', 'bruteAttackDamage', 'bruteRunDuration', 'bruteRecoveryTime',
       'soldierMaxHp', 'soldierAttackDamage', 'soldierAttackSpeedMultiplier'] as const) {
       if (!Number.isFinite(this.rules[key]) || this.rules[key] <= 0) throw Error('战斗数值必须为正数：' + key);
     }
@@ -180,6 +184,7 @@ export class Simulation {
     this.rules.seed = seed >>> 0;
     this.remainingZombies = this.rules.initialZombies; this.randomState = this.rules.seed; this.events = [];
     this.remainingSkeletons = this.rules.initialSkeletons;
+    this.remainingBrutes = this.rules.initialBrutes;
     this.escapePlans.clear();
     const civilians = this.rules.farmerCount + this.rules.farmwomanCount;
     this.totalHumans = civilians + this.rules.soldierCount;
@@ -196,11 +201,12 @@ export class Simulation {
   }
   get zombieCount(): number { return this.units.filter(u => u.kind === 'zombie').length; }
   get skeletonCount(): number { return this.units.filter(u => u.kind === 'skeleton').length; }
-  get friendlyCount(): number { return this.zombieCount + this.skeletonCount; }
+  get bruteCount(): number { return this.units.filter(u => u.kind === 'brute').length; }
+  get friendlyCount(): number { return this.zombieCount + this.skeletonCount + this.bruteCount; }
   get soldierCount(): number { return this.units.filter(unit => unit.kind === 'soldier').length; }
   get finished(): boolean { return this.phase === 'won' || this.phase === 'lost'; }
-  get remainingSummons(): number { return this.remainingZombies + this.remainingSkeletons; }
-  stock(kind: SummonKind): number { return kind === 'zombie' ? this.remainingZombies : this.remainingSkeletons; }
+  get remainingSummons(): number { return this.remainingZombies + this.remainingSkeletons + this.remainingBrutes; }
+  stock(kind: SummonKind): number { return kind === 'zombie' ? this.remainingZombies : kind === 'brute' ? this.remainingBrutes : this.remainingSkeletons; }
   get humanCount(): number { return this.totalHumans - this.converted - this.deadHumans; }
   drainEvents(): GameEvent[] { const output = this.events; this.events = []; return output; }
   placementError(x: number, y: number, kind: SummonKind = 'zombie'): string | null {
@@ -208,7 +214,7 @@ export class Simulation {
     if (this.paused) return '请先继续游戏';
     if (!isWalkable(this.level.blocked, x, y)) return this.level.props?.length ? '湖泊、建筑、围栏和树干不能放置' : '湖泊和树干不能放置';
     if (y < this.rules.deploymentMinRow) return '请放在下方绿色区域';
-    if (this.stock(kind) <= 0) return kind === 'zombie' ? '僵尸召唤次数已用完' : '骷髅兵召唤次数已用完';
+    if (this.stock(kind) <= 0) return kind === 'zombie' ? '僵尸召唤次数已用完' : kind === 'brute' ? '大块头僵尸召唤次数已用完' : '骷髅兵召唤次数已用完';
     if (this.units.some(u => distance(u, center({ x, y })) < 0.65)) return '这里有人，请选择旁边的空地';
     return null;
   }
@@ -217,7 +223,7 @@ export class Simulation {
     if (reason) return { ok: false, reason };
     const p = center({ x, y }), unit = this.makeUnit(kind, p.x, p.y);
     this.units.push(unit);
-    if (kind === 'zombie') this.remainingZombies--; else this.remainingSkeletons--;
+    if (kind === 'zombie') this.remainingZombies--; else if (kind === 'brute') this.remainingBrutes--; else this.remainingSkeletons--;
     this.phase = 'running';
     this.events.push({ type: 'placed', ...p, id: unit.id });
     return { ok: true, reason: null };
@@ -234,14 +240,18 @@ export class Simulation {
   }
   private makeUnit(kind: UnitKind, x: number, y: number): Unit {
     return { id: this.nextId++, kind, x, y, state: 'idle', facing: 1, direction: 2, alerted: false,
-      path: [], targetId: null, grabbedBy: null, attackElapsed: 0, nextDecision: 0, ...this.combatStats(kind) };
+      path: [], targetId: null, grabbedBy: null, attackElapsed: 0, nextDecision: 0,
+      stamina: kind === 'brute' ? this.rules.bruteRunDuration : 0,
+      maxStamina: kind === 'brute' ? this.rules.bruteRunDuration : 0, staminaCooldown: 0, ...this.combatStats(kind) };
   }
   private combatStats(kind: UnitKind): CombatStats {
     const profile = this.rules.unitStats?.[kind];
     if (profile) return { hp: profile.maxHp, maxHp: profile.maxHp, attackDamage: profile.attackDamage,
       attackInterval: profile.attacksPerSecond > 0 ? 1 / profile.attacksPerSecond : 0,
-      mana: profile.maxMana, maxMana: profile.maxMana, infectsOnKill: kind === 'zombie' };
+      mana: profile.maxMana, maxMana: profile.maxMana, infectsOnKill: kind === 'zombie' || kind === 'brute' };
     const mana = { mana: 0, maxMana: 0 };
+    if (kind === 'brute') return { ...mana, hp: this.rules.zombieMaxHp * 3, maxHp: this.rules.zombieMaxHp * 3,
+      attackDamage: this.rules.bruteAttackDamage, attackInterval: this.rules.zombieAttackInterval, infectsOnKill: true };
     if (kind === 'soldier') return { ...mana, hp: this.rules.soldierMaxHp, maxHp: this.rules.soldierMaxHp,
       attackDamage: this.rules.soldierAttackDamage,
       attackInterval: this.rules.zombieAttackInterval / this.rules.soldierAttackSpeedMultiplier, infectsOnKill: false };
@@ -274,7 +284,9 @@ export class Simulation {
         }
       }
     }
-    const reachable = pool.filter(p => visited.has(p.x + ',' + p.y));
+    const area = this.level.spawnArea;
+    const reachable = pool.filter(p => visited.has(p.x + ',' + p.y) && (!area ||
+      p.x >= area.minX && p.x <= area.maxX + 1 && p.y >= area.minY && p.y <= area.maxY + 1));
     for (let i = reachable.length - 1; i > 0; i--) {
       const j = Math.floor(this.random() * (i + 1));
       [reachable[i], reachable[j]] = [reachable[j], reachable[i]];
@@ -285,6 +297,10 @@ export class Simulation {
   private tick(dt: number): void {
     this.clock += dt;
     if (this.phase === 'running') this.elapsed += dt;
+    for (const unit of this.units) if (unit.kind === 'brute' && unit.staminaCooldown > 0) {
+      unit.staminaCooldown = Math.max(0, unit.staminaCooldown - dt);
+      if (unit.staminaCooldown < 1e-9) { unit.staminaCooldown = 0; unit.stamina = unit.maxStamina; }
+    }
     const humans = this.units.filter(u => !isFriendly(u)), zombies = this.units.filter(isFriendly);
     for (const human of humans) {
       if (human.kind === 'soldier') this.updateSoldier(human, dt);
@@ -467,6 +483,7 @@ export class Simulation {
   }
   private updateFriendly(zombie: Unit, dt: number): void {
     if (zombie.hp <= 0 || zombie.attackDamage <= 0) { this.releaseTarget(zombie); return; }
+    if (zombie.kind === 'brute' && zombie.staminaCooldown > 0) { zombie.state = 'recovering'; zombie.attackElapsed = 0; return; }
     let target = this.units.find(u => u.id === zombie.targetId && !isFriendly(u) && (u.grabbedBy === null || u.grabbedBy === zombie.id));
     if (target?.grabbedBy === zombie.id) { zombie.state = 'attacking'; return; }
     if (!target) target = this.acquireNearestTarget(zombie);
@@ -486,7 +503,14 @@ export class Simulation {
     if (!zombie.path.length) this.setRoute(zombie, target);
     zombie.attackElapsed = 0;
     // Undead always run, including approaching a villager who has not noticed them.
-    this.move(zombie, this.movementSpeed(zombie, true, zombie.kind === 'skeleton' ? this.rules.skeletonRunSpeed : this.rules.zombieRunSpeed), dt, true);
+    const speed = this.movementSpeed(zombie, true, zombie.kind === 'skeleton' ? this.rules.skeletonRunSpeed : this.rules.zombieRunSpeed);
+    const moved = this.move(zombie, speed, zombie.kind === 'brute' ? Math.min(dt, zombie.stamina) : dt, true);
+    if (zombie.kind === 'brute' && speed > 0) {
+      zombie.stamina = Math.max(0, zombie.stamina - moved / speed);
+      if (zombie.stamina < 1e-9) {
+        zombie.stamina = 0; zombie.staminaCooldown = this.rules.bruteRecoveryTime; zombie.state = 'recovering';
+      }
+    }
   }
   private beginMelee(unit: Unit, target: Unit): void {
     if (unit.state !== 'attacking') unit.attackElapsed = 0;
@@ -533,8 +557,8 @@ export class Simulation {
     if (distance(last, destination) > 0.001) unit.path.push({ x: destination.x, y: destination.y });
     return true;
   }
-  private move(unit: Unit, speed: number, dt: number, running: boolean): void {
-    let remaining = speed * dt;
+  private move(unit: Unit, speed: number, dt: number, running: boolean): number {
+    let remaining = speed * dt, travelled = 0;
     unit.state = unit.path.length ? (running ? 'run' : 'walk') : 'idle';
     while (remaining > 0 && unit.path.length) {
       const next = unit.path[0], dx = next.x - unit.x, dy = next.y - unit.y, d = Math.hypot(dx, dy);
@@ -542,12 +566,14 @@ export class Simulation {
       if (d < 0.0001) { unit.path.shift(); continue; }
       unit.direction = directionForVector(dx, dy, unit.direction);
       const ratio = Math.min(1, remaining / d), x = unit.x + dx * ratio, y = unit.y + dy * ratio;
-      if (!isWalkable(this.level.blocked, x, y)) { unit.path = []; unit.nextDecision = 0; return; }
+      if (!isWalkable(this.level.blocked, x, y)) { unit.path = []; unit.nextDecision = 0; return travelled; }
+      travelled += Math.min(remaining, d);
       unit.x = x; unit.y = y;
       // A partial segment consumes the entire budget. Repeated floating-point subtraction
       // can leave a subnormal remainder and loop forever without changing the position.
       if (ratio < 1) remaining = 0;
       else { remaining = Math.max(0, remaining - d); unit.path.shift(); }
     }
+    return travelled;
   }
 }

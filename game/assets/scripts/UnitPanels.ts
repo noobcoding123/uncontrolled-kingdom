@@ -51,6 +51,7 @@ export class UnitInspector {
     this.heading.string = `${UNIT_INFO[unit.kind].name}${current ? '' : ' · 已阵亡'}`;
     this.image.spriteFrame = this.frames.get(`characters/${unit.kind}/idle/2`)![0];
     this.stats.string = `生命 ${unit.hp} / ${unit.maxHp}    法力 ${unit.mana} / ${unit.maxMana}\n攻击力 ${unit.attackDamage}    攻速 ${attackSpeed(unit)} 次/秒`;
+    if (unit.maxStamina > 0) this.stats.string += `\n耐力 ${unit.stamina.toFixed(1)} / ${unit.maxStamina}秒${unit.staminaCooldown > 0 ? ` · 喘息 ${unit.staminaCooldown.toFixed(1)}秒` : ''}`;
     this.outcome.string = UNIT_INFO[unit.kind].faction + (unit.attackDamage > 0 ? unit.infectsOnKill ? ' · 击杀感染' : ' · 击杀死亡' : ' · 不会攻击');
     this.marker.node.active = !!current;
     if (current) {
@@ -70,10 +71,10 @@ export class UnitCodex {
   private attackButton!: Node;
   constructor(private parent: Node, private config: UnitConfig, private progress: CampaignProgress, private frames: Map<string, SpriteFrame[]>) {
     UNIT_KINDS.forEach((kind, i) => {
-      const unlocked = progress.isUnitUnlocked(kind), n = panel(parent, 'CodexEntry-' + kind, (i - 2) * 124, 312, 112, 142);
-      if (unlocked) sprite(n, 'Portrait', frames.get(`characters/${kind}/idle/2`)![0], 0, 15, 96);
+      const unlocked = progress.isUnitUnlocked(kind), n = panel(parent, 'CodexEntry-' + kind, (i - (UNIT_KINDS.length - 1) / 2) * 104, 312, 98, 142);
+      if (unlocked) sprite(n, 'Portrait', frames.get(`characters/${kind}/idle/2`)![0], 0, 15, 88);
       else text(n, '?', 0, 15, 96, 86, 42, '#74806A');
-      text(n, unlocked ? UNIT_INFO[kind].name : '未解锁', 0, -48, 106, 34, 18, unlocked ? cream : '#8F9985');
+      text(n, unlocked ? UNIT_INFO[kind].name : '未解锁', 0, -48, 94, 34, 18, unlocked ? cream : '#8F9985');
       n.on(Node.EventType.TOUCH_END, (e: EventTouch) => { e.propagationStopped = true;
         if (!unlocked) return; this.selected = kind; this.action = 'idle'; this.direction = 2; this.render(); });
     });

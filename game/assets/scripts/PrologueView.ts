@@ -74,7 +74,7 @@ export class PrologueView {
     this.step.node.active = talking;
     this.step.string = this.flow.dialogueProgress;
     this.arrow.node.active = this.flow.stage === 'select';
-    this.arrow.node.setPosition(this.flow.highlightSummon === 'skeleton' ? -116 : -232, -545);
+    this.arrow.node.setPosition(this.flow.highlightSummon === 'brute' ? 0 : this.flow.highlightSummon === 'skeleton' ? -116 : -232, -545);
   }
 
   showComic(pages: number[], endText: string, done: () => void): void {

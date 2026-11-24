@@ -1,9 +1,9 @@
 'use strict';
 const $ = selector => document.querySelector(selector);
-const names = { zombie: '基础僵尸', skeleton: '骷髅兵', soldier: '王国士兵', farmer: '农夫', farmwoman: '农妇' };
-const roles = { zombie: '感染与扩张', skeleton: '近战高伤害', soldier: '敌方近战', farmer: '村民', farmwoman: '村民' };
+const names = { zombie: '基础僵尸', skeleton: '骷髅兵', brute: '大块头僵尸', soldier: '王国士兵', farmer: '农夫', farmwoman: '农妇' };
+const roles = { zombie: '感染与扩张', skeleton: '近战高伤害', brute: '生命3倍 · 奔跑5秒 / 喘息1.5秒', soldier: '敌方近战', farmer: '村民', farmwoman: '村民' };
 const terrainNames = { grass: '草地', grass_flower: '花草', grass_detail: '碎草', road: '道路', soil: '耕地', water: '水面' };
-const propNames = { barn: '谷仓', farmhouse: '农舍', silo: '粮仓', stable: '马厩', hay: '干草', trough: '水槽', beehives: '蜂箱' };
+const propNames = { barn: '谷仓', farmhouse: '农舍', silo: '粮仓', stable: '马厩', hay: '干草', trough: '水槽', beehives: '蜂箱',townhouse:'木架住宅',redhouse:'红顶住宅',chapel:'教堂',inn:'旅店',market:'集市摊位',fountain:'喷泉' };
 const help = { select: '点击选择物件，拖动调整位置。', pan: '拖动画布平移视野。', block: '拖动添加不可通行格。',
   unblock: '拖动解除手绘阻挡。水面、树木和建筑会自动阻挡。', tree: '点击空地种树，使用选择工具移动。',
   erase: '点击移除树木、建筑或出生点。', soldier: '点击可通行格放置士兵出生点。' };
@@ -68,14 +68,14 @@ function setPage(page) {
   $('#map-page').hidden = page !== 'map'; $('#units-page').hidden = page !== 'units';
   document.querySelectorAll('[data-page]').forEach(button => button.classList.toggle('active', button.dataset.page === page));
   $('#page-title').textContent = page === 'units' ? '单位数值' : catalog.maps[currentMap].title.split(' · ').at(-1);
-  $('#breadcrumb').textContent = page === 'units' ? '单位数值 / 全部关卡共用' : '地图编辑 / ' + (currentMap === 'farm' ? '关卡 1' : '序章');
+  $('#breadcrumb').textContent = page === 'units' ? '单位数值 / 全部关卡共用' : '地图编辑 / ' + (currentMap === 'town' ? '关卡 2' : currentMap === 'farm' ? '关卡 1' : '序章');
   if (page === 'map') scheduleRender();
 }
 function selectMap(id) {
   currentMap = id; selection = null;
   if (id === 'tutorial' && tool.startsWith('prop:')) setTool('select');
   document.querySelectorAll('[data-map]').forEach(button => button.classList.toggle('active', button.dataset.map === id));
-  document.querySelectorAll('.prop-button').forEach(button => { button.disabled = id !== 'farm'; });
+  document.querySelectorAll('.prop-button').forEach(button => { button.disabled = catalog.props[button.dataset.tool.slice(5)].theme !== id; });
   renderSettings(); setPage('map'); requestAnimationFrame(fitCanvas);
 }
 function renderSettings() {
@@ -86,6 +86,7 @@ function renderSettings() {
   $('#deployment-row').value = level.gameplay.deploymentMinRow + 1;
   $('#deployment-row').max = level.height;
   $('#summon-summary').textContent = `召唤库存 · 僵尸 ${level.gameplay.initialZombies} / 骷髅兵 ${level.gameplay.initialSkeletons}`;
+  if (level.gameplay.initialBrutes) $('#summon-summary').textContent += ` / 大块头 ${level.gameplay.initialBrutes}`;
   renderSelection();
 }
 function renderSelection() {
@@ -111,9 +112,9 @@ function renderUnits() {
 function buildControls() {
   for (const [id, info] of Object.entries(catalog.maps)) {
     const button = document.createElement('button'); button.className = 'map-item'; button.dataset.map = id;
-    const number = document.createElement('span'); number.className = 'map-number'; number.textContent = id === 'farm' ? '1' : '0';
+    const number = document.createElement('span'); number.className = 'map-number'; number.textContent = id === 'town' ? '2' : id === 'farm' ? '1' : '0';
     const label = document.createElement('span'); label.textContent = info.title.split(' · ').at(-1);
-    const small = document.createElement('small'); small.textContent = id === 'farm' ? '第一章 · 第一节' : '序章';
+    const small = document.createElement('small'); small.textContent = id === 'town' ? '第一章 · 第二节' : id === 'farm' ? '第一章 · 第一节' : '序章';
     label.append(small); button.append(number, label); button.onclick = () => selectMap(id); $('#map-list').append(button);
   }
   for (const kind of catalog.terrain) {
@@ -144,10 +145,15 @@ function buildControls() {
       input.min = field === 'maxHp' || field === 'attackDamage' && !civilian ? '1' : field === 'attacksPerSecond' && !civilian ? '.1' : '0';
       input.max = fractional ? '30' : '100000'; input.step = fractional ? 'any' : '1';
       input.disabled = civilian && ['attackDamage','attacksPerSecond'].includes(field);
+      input.readOnly = kind === 'brute' && ['maxHp','runSpeed','walkSpeed'].includes(field);
       input.addEventListener('focus', beginChange);
       input.addEventListener('input', () => {
         if (!Number.isFinite(input.valueAsNumber)) { dirty = true; updateStatus('请填写有效数值'); return; }
         project.units[kind][field] = input.valueAsNumber;
+        if (kind === 'zombie' && ['maxHp','runSpeed'].includes(field)) {
+          project.units.brute.maxHp = project.units.zombie.maxHp * 3; project.units.brute.runSpeed = project.units.zombie.runSpeed;
+          for (const key of ['maxHp','runSpeed']) $(`[data-kind="brute"][data-unit-field="${key}"]`).value = project.units.brute[key];
+        }
         const stats = project.units[kind];
         $(`[data-dps="${kind}"]`).textContent = Number.isFinite(stats.attackDamage * stats.attacksPerSecond) ? (stats.attackDamage * stats.attacksPerSecond).toFixed(2) : '—';
         dirty = true; updateStatus();
@@ -163,7 +169,7 @@ function buildControls() {
 
 function collisionGrid(exclude = null) {
   const data = entry(), level = data.level;
-  const grid = data.collision.map((row, y) => row.map((blocked, x) => blocked || isWater(level.ground[y][x])));
+  const grid = data.collision.map((row, y) => row.map((blocked, x) => blocked || isWater(level.ground[y][x]) || level.ground[y][x] === 'wall'));
   level.trees.forEach((tree, index) => {
     if (exclude?.type === 'trees' && exclude.index === index) return;
     if (grid[tree.y]?.[tree.x] !== undefined) grid[tree.y][tree.x] = true;

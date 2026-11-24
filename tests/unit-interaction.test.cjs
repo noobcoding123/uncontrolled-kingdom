@@ -38,7 +38,7 @@ test('unit inspection hits visible bodies and displays actual attacks per second
   const m=sim(),u=m.units[0];assert.equal(unitAtPoint(m.units,{x:u.x,y:u.y-.7})?.id,u.id);
   assert.equal(unitAtPoint(m.units,{x:u.x+1.5,y:u.y}),null);assert.equal(attackSpeed(u),'0.00');
   m.deploy(5,9);const z=m.units.at(-1);assert.equal(attackSpeed(z),'2.35');z.attackInterval=.5;assert.equal(attackSpeed(z),'2.00');
-  assert.equal(Object.keys(UNIT_INFO).length,5);
+  assert.equal(Object.keys(UNIT_INFO).length,6);
 });
 test('unit codex unlocks only after learning an ability or encountering a unit, and survives reload',()=>{
   const p=new CampaignProgress();p.complete(0);assert.equal(p.isUnitUnlocked('zombie'),true);assert.equal(p.isUnitUnlocked('skeleton'),false);

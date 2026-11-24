@@ -11,8 +11,13 @@ const MAPS = {
   farm: { title: '关卡 1 · 微风小镇外农场', data: 'game/assets/resources/data/breezewind-farm.json',
     source: 'art/farm/breezewind-farm.json', ground: 'game/assets/resources/map/farm/ground.png',
     groundSource: 'art/farm/ground.png', defaults: { farmerCount: 10, farmwomanCount: 10, deploymentMinRow: 48, initialZombies: 3, initialSkeletons: 3 } },
+  town: { title: '关卡 2 · 微风小镇', data: 'game/assets/resources/data/breezewind-town.json',
+    source: 'art/town/breezewind-town.json', ground: 'game/assets/resources/map/town/ground.png',
+    groundSource: 'art/town/ground.png', defaults: { farmerCount: 40, farmwomanCount: 40, deploymentMinRow: 68, initialZombies: 2, initialSkeletons: 4, initialBrutes: 1 } },
 };
 const PROP_KINDS = ['barn', 'farmhouse', 'silo', 'stable', 'hay', 'trough', 'beehives'];
+const TOWN_PROPS = ['townhouse', 'redhouse', 'chapel', 'inn', 'market', 'fountain'];
+PROP_KINDS.push(...TOWN_PROPS);
 const TERRAIN_KINDS = ['grass', 'grass_flower', 'grass_detail', 'road', 'soil', 'water'];
 const clone = value => structuredClone(value);
 const json = value => Buffer.from(JSON.stringify(value, null, 2) + '\n');
@@ -53,8 +58,9 @@ class EditorStore {
     this.Simulation = require(path.join(compiled, 'Simulation.cjs')).Simulation;
     this.props = {};
     for (const kind of PROP_KINDS) {
-      const meta = await sharp(this.file(`game/assets/resources/map/farm/${kind}.png`)).metadata();
-      this.props[kind] = { width: meta.width, height: meta.height };
+      const theme = TOWN_PROPS.includes(kind) ? 'town' : 'farm';
+      const meta = await sharp(this.file(`game/assets/resources/map/${theme}/${kind}.png`)).metadata();
+      this.props[kind] = { width: meta.width, height: meta.height, theme };
     }
     const maps = {};
     for (const [id, info] of Object.entries(MAPS)) {
@@ -77,11 +83,15 @@ class EditorStore {
     }
     if (!await exists(this.projectFile)) {
       await atomicWrite(this.projectFile, json({ version: 1, units: (await this.readJson('game/assets/resources/data/unit-stats.json')).units, maps }));
+    } else {
+      const existing = await this.readJson('art/editor/project.json'); let migrated = false;
+      for (const [id, entry] of Object.entries(maps)) if (!existing.maps[id]) { existing.maps[id] = entry; migrated = true; }
+      if (migrated) await atomicWrite(this.projectFile, json(existing));
     }
     return this;
   }
   automaticBlocks(level) {
-    const grid = level.ground.map(row => row.map(tile => water(tile)));
+    const grid = level.ground.map(row => row.map(tile => water(tile) || tile === 'wall'));
     for (const tree of level.trees) if (grid[tree.y]?.[tree.x] !== undefined) grid[tree.y][tree.x] = true;
     for (const prop of level.props ?? []) {
       const size = this.props[prop.kind];
@@ -120,9 +130,9 @@ class EditorStore {
       }
       for (const prop of level.props) {
         const size = this.props[prop.kind];
-        if (id !== 'farm' || !size || !Number.isInteger(prop.x) || !Number.isInteger(prop.y) ||
+        if (id === 'tutorial' || !size || size.theme !== id || !Number.isInteger(prop.x) || !Number.isInteger(prop.y) ||
           prop.x * 32 - size.width / 2 < 0 || prop.x * 32 + size.width / 2 > base.width * 32 ||
-          prop.y * 32 - size.height < 0 || prop.y > base.height) throw Error('建筑应完整放在农场地图内');
+          prop.y * 32 - size.height < 0 || prop.y > base.height) throw Error('建筑应完整放在对应地图内');
       }
       const gameplay = level.gameplay;
       if (!gameplay) throw Error('缺少关卡配置');
@@ -130,6 +140,7 @@ class EditorStore {
         if (!Number.isInteger(gameplay[key]) || gameplay[key] < 0 || gameplay[key] > 100) throw Error('关卡人数与库存应为 0 到 100 的整数');
       }
       if (gameplay.initialZombies !== info.defaults.initialZombies || gameplay.initialSkeletons !== info.defaults.initialSkeletons) throw Error('基础版保留当前关卡的召唤库存');
+      if ((gameplay.initialBrutes ?? 0) !== (info.defaults.initialBrutes ?? 0)) throw Error('本关的大块头召唤次数固定');
       if (!Number.isInteger(gameplay.deploymentMinRow) || gameplay.deploymentMinRow < 0 || gameplay.deploymentMinRow >= base.height) throw Error('可放置区域的起始行超出地图');
       const automatic = this.automaticBlocks(level);
       level.blocked = automatic.map((row, y) => row.map((value, x) => value || entry.collision[y][x]));
@@ -165,7 +176,7 @@ class EditorStore {
   async load() {
     const project = await this.readJson('art/editor/project.json');
     // Unit profiles are shared with the running game and can also be edited externally.
-    project.units = (await this.readJson('game/assets/resources/data/unit-stats.json')).units;
+    project.units = this.parseUnits(await this.readJson('game/assets/resources/data/unit-stats.json')).units;
     return { project, revision: await this.revision() };
   }
   async revision() {
@@ -210,7 +221,7 @@ class EditorStore {
     }
     const ground = await sharp(base, { raw: { width, height, channels: 4 } }).png().toBuffer();
     const objects = [...level.trees.map(tree => ({ file: 'game/assets/resources/map/tree.png', x: (tree.x + .5) * 32, y: (tree.y + 1) * 32 })),
-      ...level.props.map(prop => ({ file: `game/assets/resources/map/farm/${prop.kind}.png`, x: prop.x * 32, y: prop.y * 32 }))].sort((a, b) => a.y - b.y);
+      ...level.props.map(prop => ({ file: `game/assets/resources/map/${this.props[prop.kind].theme}/${prop.kind}.png`, x: prop.x * 32, y: prop.y * 32 }))].sort((a, b) => a.y - b.y);
     const layers = [];
     for (const object of objects) {
       const image = await fs.readFile(this.file(object.file)), meta = await sharp(image).metadata();
@@ -237,10 +248,10 @@ class EditorStore {
         const info = MAPS[id], images = await this.render(id, entry);
         files.set(info.data, json(entry.level)); files.set(info.source, json(entry.level));
         files.set(info.ground, images.ground); files.set(info.groundSource, images.ground);
-        if (id === 'farm') {
-          files.set('game/assets/resources/map/farm/minimap.png', images.minimap);
-          files.set('art/farm/minimap.png', images.minimap);
-          files.set('art/farm/farm-overview.png', images.overview);
+        if (id !== 'tutorial') {
+          files.set(`game/assets/resources/map/${id}/minimap.png`, images.minimap);
+          files.set(`art/${id}/minimap.png`, images.minimap);
+          files.set(`art/${id}/${id === 'town' ? 'town' : 'farm'}-overview.png`, images.overview);
         }
       }
       // Detect external edits made while rendering, before changing any game resource.
@@ -254,10 +265,10 @@ class EditorStore {
     const entry = project.maps[id], info = MAPS[id], images = await this.render(id, entry);
     const files = new Map([[info.data, json(entry.level)], [info.source, json(entry.level)],
       [info.ground, images.ground], [info.groundSource, images.ground]]);
-    if (id === 'farm') {
-      files.set('game/assets/resources/map/farm/minimap.png', images.minimap);
-      files.set('art/farm/minimap.png', images.minimap);
-      files.set('art/farm/farm-overview.png', images.overview);
+    if (id !== 'tutorial') {
+      files.set(`game/assets/resources/map/${id}/minimap.png`, images.minimap);
+      files.set(`art/${id}/minimap.png`, images.minimap);
+      files.set(`art/${id}/${id === 'town' ? 'town' : 'farm'}-overview.png`, images.overview);
     }
     await this.commit(files);
   }

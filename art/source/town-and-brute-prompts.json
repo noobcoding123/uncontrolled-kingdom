@@ -1,0 +1,33 @@
+{
+  "mode": "built-in image_gen",
+  "generated": "2026-11-24",
+  "prompts": [
+    {
+      "asset": "brute/idle-run-source.png",
+      "promptType": "normalized specification",
+      "prompt": "Generate a transparent pixel-art sprite sheet for a massive brute zombie matching the existing LPC-style zombie. Olive-green skin, very broad muscular shoulders and belly, small hunched head, torn charcoal-purple tunic, brown trousers and boots. No weapons, gore, labels or background. Nine columns by five rows, first column neutral idle and eight running poses. Row directions north, south, east, northeast, southeast; other directions mirrored in compilation. Consistent identity, camera and feet. Character occupies about 44 by 56 logical pixels inside a 64 square; substantially wider than the basic zombie. Moderately dark medieval palette.",
+      "references": [
+        "art/v3/characters/zombie/run.png"
+      ]
+    },
+    {
+      "asset": "brute/attack-source.png",
+      "promptType": "exact generation prompt",
+      "prompt": "Asset type: production pixel game attack sprite sheet for the EXACT same massive brute zombie as reference image 1. Keep its huge olive-green shoulders and arms, tiny hunched head, torn charcoal-purple tunic, brown trousers and boots IDENTICAL. Reference image 2 supplies the LPC pixel-art viewing angle and normal zombie attack style ONLY. Exact regular grid: 8 equal columns by 5 equal rows, fully transparent alpha background, no grid lines, labels or text. Each cell holds one complete brute pose at the same scale and foot baseline, all parts inside with padding; aim for a 44px wide, 56px tall brute when reduced to 64x64. Columns 1 to 8 animate a heavy close-range TWO-HANDED overhead smash: start neutral, raise arms across frames 2-4, strike forward/down in frames 5-6, recover in frames 7-8. The hands and legs must have visibly distinct motion. NO weapons, no extra objects, no ground, no scenery, no gore. Rows: 1 north/back, 2 south/front, 3 east/right, 4 northeast/back-right, 5 southeast/front-right. Straight regular rows and columns, consistent character identity, crisp hand-pixelled hard edges, dark restrained palette; true overhead/front LPC 3/4 game view, not isometric. Actual transparency around every silhouette."
+    },
+    {
+      "asset": "town/props-source.png",
+      "promptType": "normalized specification",
+      "prompt": "Transparent pixel-art asset sheet for a medieval town, matching existing LPC-style farm terrain and farmhouse. Six separate objects in an exact three-column two-row layout: ochre-roof timber two-storey townhouse, red-tile cream-plaster house, stone chapel, inn with blue awning, striped market stall, stone fountain. Top-down RPG three-quarter overhead view, crisp pixel silhouettes, slightly dark but readable colors. No people, text or background scenery. Keep ample transparent separation for cutting individual objects.",
+      "references": [
+        "game/assets/resources/map/farm/farmhouse.png",
+        "art/farm/farm-overview.png"
+      ]
+    },
+    {
+      "asset": "town/props-source.png",
+      "promptType": "exact final background edit prompt",
+      "prompt": "Edit this SIX-object sprite sheet by changing ONLY its background. Remove ALL of the diffuse brown, gold, reddish and grey background, colored glow and vignette surrounding the six objects, replacing it with ACTUAL full transparency (zero alpha), not a checkerboard or a painted flat color. Keep the six object silhouettes, all pixel details and colors, their current sizes, positions, the exact 3-column by 2-row grid and the existing image dimensions unchanged. Retain opaque chapel, houses, inn, striped market stall and blue-water fountain. Remove the background even between chimney and roof, between stall legs, around sign, and all other exterior gaps. No added content, no text, no extra shadows. Output a genuine transparent PNG asset sheet for direct use in a game."
+    }
+  ]
+}

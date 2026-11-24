@@ -1,6 +1,7 @@
 import { Unit, UnitKind, Point, Simulation, SummonKind, isWalkable, canTravelStraight } from './Simulation';
 export const UNIT_INFO: Record<UnitKind, { name: string; faction: string; description: string }> = {
   zombie: { name: '基础僵尸', faction: '我方 · 感染单位', description: '近战抓击。由它完成致命一击时，\n敌人会转化为新的僵尸。' },
+  brute: { name: '大块头僵尸', faction: '我方 · 重装感染单位', description: '生命为普通僵尸3倍，击杀会感染。\n奔跑5秒后停下喘息1.5秒，再继续追击。' },
   skeleton: { name: '骷髅兵', faction: '我方 · 攻击单位', description: '短剑近战，伤害高、生命低。\n击杀不会感染，阵亡者留下骸骨。' },
   soldier: { name: '普通王国士兵', faction: '敌方 · 防守单位', description: '剑盾近战，会主动追击和反击。\n适合集结部队后共同进攻。' },
   farmer: { name: '农夫', faction: '中立村民', description: '没有攻击能力。发现亡灵后会逃跑，可以被感染或击杀。' },

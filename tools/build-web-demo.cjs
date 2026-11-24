@@ -19,7 +19,7 @@ fs.writeFileSync(controller, fs.readFileSync(controller, 'utf8')
 const pkg = JSON.parse(fs.readFileSync(path.join(project, 'package.json')));
 pkg.uuid = crypto.randomUUID(); fs.writeFileSync(path.join(project, 'package.json'), JSON.stringify(pkg, null, 2));
 const scene = name => ({ url: `db://assets/scenes/${name}.scene`, uuid: JSON.parse(fs.readFileSync(path.join(project, `assets/scenes/${name}.scene.meta`))).uuid });
-const scenes = ['Tutorial', 'Farm'].map(scene);
+const scenes = ['Tutorial', 'Farm', 'Town'].map(scene);
 const config = { name: 'uncontrolled-kingdom', taskName: 'friend-play', platform: 'web-mobile',
   buildPath: 'project://build', outputName: 'friend-play', debug: false, sourceMaps: false,
   startScene: scenes[0].uuid, scenes, md5Cache: true,

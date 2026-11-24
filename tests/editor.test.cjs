@@ -19,7 +19,7 @@ test('editor saves usable game data, rejects conflicts and restores interrupted 
     const store = await new EditorStore(temporary).init();
     await t.test('all existing maps normalize and preserve their original collision', async () => {
       const { project } = await store.load(), normalized = store.normalize(project);
-      for (const id of ['farm','tutorial']) assert.deepEqual(normalized.maps[id].level.blocked, project.maps[id].level.blocked);
+      for (const id of ['farm','tutorial','town']) assert.deepEqual(normalized.maps[id].level.blocked, project.maps[id].level.blocked);
     });
     await t.test('unit changes are loaded by normal spawning, movement and infection', async () => {
       const { project, revision } = await store.load();
@@ -69,7 +69,8 @@ test('editor saves usable game data, rejects conflicts and restores interrupted 
       await store.reapply('farm');
       const reapplied = await sharp(store.file('game/assets/resources/map/farm/ground.png')).extract({left:23*32,top:40*32,width:32,height:32}).ensureAlpha().raw().toBuffer();
       assert.deepEqual(reapplied,tile);
-      const invalid = structuredClone(saved.project); invalid.maps.farm.collision[46][21] = true;
+      const invalid = structuredClone(saved.project), guard = invalid.maps.farm.level.soldierSpawns[0];
+      invalid.maps.farm.collision[Math.floor(guard.y)][Math.floor(guard.x)] = true;
       await assert.rejects(store.save(invalid,saved.revision),/出生点/);
       assert.equal((await store.load()).revision,saved.revision);
     });

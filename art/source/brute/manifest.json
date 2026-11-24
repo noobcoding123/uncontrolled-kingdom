@@ -1,0 +1,33 @@
+{
+  "generated": "2026-11-24",
+  "mode": "built-in image_gen",
+  "promptSet": "art/source/town-and-brute-prompts.json",
+  "sources": [
+    {
+      "file": "art/source/brute/idle-run-source.png",
+      "sha256": "ad24d16f01a7bec728e1275f70e91b32bbe144cba9529e912f25e276c47422bb"
+    },
+    {
+      "file": "art/source/brute/attack-source.png",
+      "sha256": "bd794a89b85a85688b6aae4c6a6a906591e3941f33e148bb174549d0e94d5012"
+    }
+  ],
+  "frameSize": 64,
+  "directions": [
+    "up",
+    "left",
+    "down",
+    "right",
+    "up-left",
+    "up-right",
+    "down-left",
+    "down-right"
+  ],
+  "actions": {
+    "idle": 3,
+    "run": 8,
+    "walk": 8,
+    "attack": 8
+  },
+  "contactFrame": 4
+}

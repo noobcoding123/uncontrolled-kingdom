@@ -1,6 +1,6 @@
 {
   "name": "uncontrolled-kingdom-prototype",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "private": true,
   "description": "失控王国：Cocos 手游引导关卡",
   "scripts": {
@@ -11,6 +11,8 @@
     "art:skeleton": "node tools/build-skeleton-art.cjs",
     "art:melee": "node tools/build-melee-art.cjs",
     "art:soldier": "node tools/build-soldier-art.cjs",
+    "art:brute": "node tools/build-brute-art.cjs",
+    "art:town": "node tools/build-town-map.cjs",
     "test": "node tools/test-core.cjs",
     "check": "tsc --noEmit -p tsconfig.cocos-check.json && node tools/check-character-atlases.cjs"
   },

@@ -10,5 +10,5 @@ fs.writeFileSync(path.join(root,`artifacts/test/${name}.cjs`),ts.transpileModule
   compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.CommonJS},
 }).outputText.replace(/require\("\.\/([^"/]+)"\)/g,'require("./$1.cjs")'));
 }
-const result=spawnSync(process.execPath,['--test','tests/simulation.test.cjs','tests/combat.test.cjs','tests/prologue.test.cjs','tests/farm-map.test.cjs','tests/skeleton.test.cjs','tests/campaign-remains.test.cjs','tests/soldier.test.cjs','tests/editor.test.cjs','tests/unit-interaction.test.cjs'],{cwd:root,stdio:'inherit'});
+const result=spawnSync(process.execPath,['--test','tests/simulation.test.cjs','tests/combat.test.cjs','tests/prologue.test.cjs','tests/farm-map.test.cjs','tests/skeleton.test.cjs','tests/campaign-remains.test.cjs','tests/soldier.test.cjs','tests/editor.test.cjs','tests/unit-interaction.test.cjs','tests/town.test.cjs'],{cwd:root,stdio:'inherit'});
 process.exitCode=result.status ?? 1;

@@ -16,7 +16,7 @@ const DIALOGUE: Record<GuideStage, string> = {
   'farm-arrival': '这里是离我们最近的微风小镇。\n眼前这片农场，就在小镇外。',
   'farm-power': '制造更多混乱，我就能恢复更多实力。\n这样，我们离勇者之石也能更近一步。',
   'farm-gift': '我把召唤骷髅兵的力量借给你。\n5点生命、10点伤害；击杀不会感染。',
-  'farm-place': '点击下方绿色空地召唤。\n僵尸负责感染，骷髅兵负责直接击杀。',
+  'farm-place': '点击绿色空地召唤。红点是王国士兵。\n集结部队进攻，他们会主动反击。',
   'farm-observe': '召唤已用完，等他们制造更多混乱。\n拖动画面或小地图，查看农场各处。',
   'farm-complete': '农场的混乱让我恢复了一些实力。\n继续前进，微风小镇就在前方。',
 };
@@ -26,9 +26,12 @@ export class PrologueFlow {
   private sawInfection = false;
   private sawAlert = false;
   private sawKill = false;
-  constructor(readonly mode: 'tutorial' | 'farm' = 'tutorial') { if (mode === 'farm') this.stage = 'farm-arrival'; }
+  constructor(readonly mode: 'tutorial' | 'farm' = 'tutorial', private readonly skeletonStats?: { maxHp: number; attackDamage: number }) {
+    if (mode === 'farm') this.stage = 'farm-arrival';
+  }
 
   get text(): string {
+    if (this.stage === 'farm-gift' && this.skeletonStats) return `我把召唤骷髅兵的力量借给你。\n${this.skeletonStats.maxHp}点生命、${this.skeletonStats.attackDamage}点伤害；击杀不会感染。`;
     if (this.mode === 'farm' && this.stage === 'select') return '第二格已解锁骷髅兵。\n两种兵各能召唤3只，点击头像选择。';
     if (this.stage === 'farm-observe' && this.sawKill) return '骷髅兵会直接杀死村民，不会产生新单位。\n让两种兵一起制造更多混乱。';
     if (this.stage === 'observe' && this.sawAlert) return '村民发现了僵尸，正在逃跑。\n别担心，僵尸会自动追上他们。';

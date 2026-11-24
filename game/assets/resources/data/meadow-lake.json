@@ -1476,5 +1476,14 @@
     ]
   ],
   "placementRule": "仅允许下方第21至30行未阻挡、未被角色占用的格子；初始库存2只。",
-  "collisionNote": "湖泊整块不可通行；树只阻挡树干所在格，树冠不阻挡。"
+  "collisionNote": "湖泊整块不可通行；树只阻挡树干所在格，树冠不阻挡。",
+  "props": [],
+  "soldierSpawns": [],
+  "gameplay": {
+    "farmerCount": 5,
+    "farmwomanCount": 5,
+    "deploymentMinRow": 20,
+    "initialZombies": 2,
+    "initialSkeletons": 0
+  }
 }

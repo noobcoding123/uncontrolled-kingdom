@@ -1,0 +1,148 @@
+{
+  "date": "2026-11-24",
+  "version": "0.8.0",
+  "feishuReference": {
+    "date": "2026-11-24",
+    "item2": "点击单位查看属性",
+    "source": "Local bridge session conversation, read only"
+  },
+  "engine": "Cocos Creator 3.8.6",
+  "method": "Actual Creator browser preview, real touch and CDP hold/drag/cancel events; independent 393x852 and 360x640 DPR2 initializations. No physical Android/WeChat test.",
+  "checks": {
+    "localTests": 77,
+    "releaseTests": 71,
+    "typecheck": true,
+    "atlasFrames": 952,
+    "releaseExcludesPreexistingPlayback": true
+  },
+  "codex": {
+    "siblingTabs": true,
+    "initialUnlocked": [
+      "zombie",
+      "farmer",
+      "farmwoman"
+    ],
+    "soldierUnlockedOnEncounter": true,
+    "skeletonUnlockedAfterGift": true,
+    "unlockSurvivesReload": true,
+    "eightDirections": true,
+    "attackAnimationFrames": [
+      0,
+      128
+    ],
+    "civilianShowsNoAttack": true
+  },
+  "inspection": {
+    "soldier": {
+      "id": 21,
+      "text": [
+        "普通王国士兵",
+        "生命 15 / 15    法力 0 / 0\n攻击力 5    攻速 2.82 次/秒",
+        "敌方 · 防守单位 · 击杀死亡",
+        "×"
+      ],
+      "stock": [
+        3,
+        3
+      ]
+    },
+    "liveTransitions": [
+      {
+        "id": 19,
+        "hp": 10,
+        "kind": "farmwoman",
+        "label": [
+          "农妇",
+          "生命 10 / 10    法力 0 / 0\n攻击力 0    攻速 0.00 次/秒",
+          "中立村民 · 不会攻击",
+          "×"
+        ]
+      },
+      {
+        "id": 19,
+        "hp": 5,
+        "kind": "farmwoman",
+        "label": [
+          "农妇",
+          "生命 5 / 10    法力 0 / 0\n攻击力 0    攻速 0.00 次/秒",
+          "中立村民 · 不会攻击",
+          "×"
+        ]
+      },
+      {
+        "id": 19,
+        "hp": 10,
+        "kind": "zombie",
+        "label": [
+          "基础僵尸",
+          "生命 10 / 10    法力 0 / 0\n攻击力 5    攻速 2.35 次/秒",
+          "我方 · 感染单位 · 击杀感染",
+          "×"
+        ]
+      }
+    ],
+    "doesNotConsumeStock": true,
+    "updatesAfterConversion": true
+  },
+  "continuousSummon": {
+    "holdSeconds": 0.45,
+    "repeatSeconds": 0.18,
+    "beforeThreshold": {
+      "remaining": 2,
+      "mode": "pending",
+      "elapsed": 0.26649999999999996
+    },
+    "afterThreshold": {
+      "remaining": 1,
+      "mode": "continuous",
+      "elapsed": 0.5665999999998601
+    },
+    "depleted": {
+      "remaining": 0,
+      "mode": "idle"
+    },
+    "release": {
+      "zombies": 3,
+      "skeletons": 2,
+      "mode": "idle"
+    },
+    "cancel": {
+      "remaining": 1,
+      "mode": "idle"
+    },
+    "invalidPosition": {
+      "stock": [
+        3,
+        3
+      ],
+      "mode": "continuous"
+    },
+    "stockIndependent": true,
+    "dragBeforeThreshold": {
+      "before": {
+        "x": 256,
+        "y": 960,
+        "stock": 3
+      },
+      "after": {
+        "x": 347.6030534351145,
+        "y": 960,
+        "stock": 3,
+        "mode": "pan"
+      }
+    },
+    "realTimeIndependentOf4x": true
+  },
+  "runtimeErrors": [],
+  "browserWarnings": [
+    "Ignored attempt to cancel a touchcancel event with cancelable=false, for example because scrolling is in progress and cannot be interrupted."
+  ],
+  "screenshots": [
+    "codex-initial-mobile.png",
+    "codex-skeleton-mobile.png",
+    "codex-small-mobile.png",
+    "unit-inspection-mobile.png",
+    "soldier-inspection-mobile.png",
+    "continuous-summon-mobile.png"
+  ]
+}

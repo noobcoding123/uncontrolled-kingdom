@@ -1,0 +1,32 @@
+{
+  "frameSize": 64,
+  "directions": [
+    "up",
+    "left",
+    "down",
+    "right",
+    "up-left",
+    "up-right",
+    "down-left",
+    "down-right"
+  ],
+  "actions": {
+    "idle": 3,
+    "run": 8,
+    "walk": 8,
+    "attack": 8
+  },
+  "contactFrame": 4,
+  "method": "Built-in imagegen with existing LPC-style unit references, transparent alpha, nearest-neighbour slicing, palette matching, foot alignment and west-facing mirroring. Walk is a compatibility copy of run.",
+  "sources": [
+    {
+      "file": "art/source/soldier/idle-run-source.png",
+      "sha256": "5418ad7e9a8ac7a65b5ab0e018cf302a33a5016fafac3746270b0f1cc1d76852"
+    },
+    {
+      "file": "art/source/soldier/attack-source.png",
+      "sha256": "36b4a2ceaa2e80525d3be44a8f3e8c88496e4fcd230cd6e6c7685cae8573d618"
+    }
+  ],
+  "attribution": "AI-assisted kingdom soldier extension. LPC style references retain their original attribution in game/LICENSES/lpc."
+}

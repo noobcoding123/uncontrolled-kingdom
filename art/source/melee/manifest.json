@@ -1,0 +1,23 @@
+{
+  "frameSize": 64,
+  "columns": 8,
+  "directions": [
+    "up",
+    "left",
+    "down",
+    "right",
+    "up-left",
+    "up-right",
+    "down-left",
+    "down-right"
+  ],
+  "contactFrame": 4,
+  "source": "art/source/melee/attack-source.png",
+  "sha256": "4a33e8f4a0ab7120e80cad4cf2ed2d73fb3dff301585d8f691e7915e1a731529",
+  "method": "Built-in imagegen with existing zombie/skeleton identity references, transparent alpha, nearest-neighbour slicing, palette matching, foot alignment and west-facing mirroring.",
+  "actions": {
+    "zombie": "Two-handed unarmed clawing grab",
+    "skeleton": "One-handed short-sword slash"
+  },
+  "attribution": "LPC-derived zombie extension and existing AI-assisted skeleton extension. Original LPC attribution is retained in game/LICENSES/lpc."
+}

@@ -6346,5 +6346,22 @@
     "x": 256,
     "y": 960
   },
-  "status": "farm-map-first-playable"
+  "status": "farm-map-first-playable",
+  "soldierSpawns": [
+    {
+      "x": 21.5,
+      "y": 46.5
+    },
+    {
+      "x": 38.5,
+      "y": 46.5
+    }
+  ],
+  "gameplay": {
+    "farmerCount": 10,
+    "farmwomanCount": 10,
+    "deploymentMinRow": 48,
+    "initialZombies": 3,
+    "initialSkeletons": 3
+  }
 }

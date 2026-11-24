@@ -5,11 +5,11 @@ const fs=require('node:fs');
 const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
 (async()=>{
   let frames=0;
-  for(const kind of ['zombie','farmer','farmwoman','skeleton'])for(const action of ['idle','walk','run']){
+  for(const kind of ['zombie','farmer','farmwoman','skeleton','soldier'])for(const action of ['idle','walk','run',...(['zombie','skeleton','soldier'].includes(kind)?['attack']:[])]){
     const columns=action==='idle'?3:8,file=`art/v3/characters/${kind}/${action}.png`;
     const meta=await sharp(file).metadata();
     assert.equal(meta.width,columns*64);assert.equal(meta.height,512);
-    if(kind!=='skeleton'){
+    if(!['skeleton','soldier'].includes(kind)&&action!=='attack'){
       const old=await sharp(`art/v2/characters/${kind}/${action}.png`).ensureAlpha().raw().toBuffer();
       const preserved=await sharp(file).extract({left:0,top:0,width:columns*64,height:256}).ensureAlpha().raw().toBuffer();
       assert.deepEqual(preserved,old,`${kind}/${action}: original cardinal art changed`);

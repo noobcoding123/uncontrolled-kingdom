@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "units": {
+    "zombie": {
+      "maxHp": 10,
+      "attackDamage": 5,
+      "attacksPerSecond": 2.3529411764705883,
+      "maxMana": 0,
+      "walkSpeed": 0,
+      "runSpeed": 3.75
+    },
+    "skeleton": {
+      "maxHp": 5,
+      "attackDamage": 10,
+      "attacksPerSecond": 2.3529411764705883,
+      "maxMana": 0,
+      "walkSpeed": 0,
+      "runSpeed": 3.75
+    },
+    "soldier": {
+      "maxHp": 15,
+      "attackDamage": 5,
+      "attacksPerSecond": 2.823529411764706,
+      "maxMana": 0,
+      "walkSpeed": 0,
+      "runSpeed": 3.3
+    },
+    "farmer": {
+      "maxHp": 10,
+      "attackDamage": 0,
+      "attacksPerSecond": 0,
+      "maxMana": 0,
+      "walkSpeed": 1.2,
+      "runSpeed": 3.3
+    },
+    "farmwoman": {
+      "maxHp": 10,
+      "attackDamage": 0,
+      "attacksPerSecond": 0,
+      "maxMana": 0,
+      "walkSpeed": 1.2,
+      "runSpeed": 3.3
+    }
+  }
+}

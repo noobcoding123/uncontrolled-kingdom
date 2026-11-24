@@ -1,7 +1,7 @@
 import {
   _decorator, BlockInputEvents, Camera, Canvas, Color, Component, EventTouch,
   Graphics, JsonAsset, Label, Layers, Mask, Node, Rect, ResolutionPolicy, resources,
-  Size, Sprite, SpriteFrame, Texture2D, UIOpacity, UITransform, Vec3, view, isValid, director, sys,
+  Size, Sprite, SpriteFrame, Texture2D, UIOpacity, UITransform, Vec3, view, isValid, director, sys, assetManager, ImageAsset,
 } from 'cc';
 import { Simulation, LevelData, Unit, DIRECTIONS, SummonKind, isFriendly } from './core/Simulation';
 import { PrologueFlow } from './core/PrologueFlow';
@@ -9,12 +9,17 @@ import { PrologueView } from './PrologueView';
 import { FarmMapView, FARM_PROP_KINDS } from './FarmMapView';
 import { BattleFeedback } from './BattleFeedback';
 import { CampaignProgress, CAMPAIGN_STORAGE_KEY, LEVELS, LevelId } from './core/CampaignProgress';
+import { parseUnitConfig, UnitConfig } from './core/UnitConfig';
+import { SummonGesture } from './core/SummonGesture';
+import { continuousPlacement, unitAtPoint } from './core/UnitInfo';
+import { UnitCodex, UnitInspector } from './UnitPanels';
 
 const { ccclass, property } = _decorator;
 const C = { ink: '#18211E', panel: '#273A32', edge: '#51634E', cream: '#F4E8C5', green: '#B7EB80', gold: '#F4CB70' };
 interface ActorView {
   node: Node; body: Sprite; alert: Label; health: Graphics;
-  alertUntil: number; hitUntil: number; attackUntil: number;
+  alertUntil: number; hitUntil: number;
+  attackRemaining: number; attackDuration: number; attackDirection: Unit['direction'];
 }
 
 @ccclass('TutorialController')
@@ -53,10 +58,24 @@ export class TutorialController extends Component {
   private feedback!: BattleFeedback;
   private victoryDelay = -1;
   private campaign = new CampaignProgress();
+  private unitConfig!: UnitConfig;
+  private inspector!: UnitInspector;
+  private codex: UnitCodex | null = null;
+  private gesture = new SummonGesture();
+  private summonReticle!: Graphics;
+  private mapInput: { x: number; y: number; cameraX: number; cameraY: number; inspectId: number | null } | null = null;
+  private cancelOnBlur = (): void => this.cancelMapInput();
 
   onLoad(): void {
     this.enteredFromMenu = TutorialController.requestedLevel !== null;
+    if (sys.isBrowser) {
+      const editorLevel = new URLSearchParams(window.location.search).get('editorLevel');
+      if (editorLevel === 'farm' || editorLevel === 'tutorial') {
+        this.initialLevel = editorLevel; this.enteredFromMenu = true;
+      }
+    }
     TutorialController.requestedLevel = null;
+    if (sys.isBrowser) window.addEventListener('blur', this.cancelOnBlur);
     try { this.campaign = new CampaignProgress(sys.localStorage.getItem(CAMPAIGN_STORAGE_KEY)); } catch { /* Storage may be unavailable in preview. */ }
     view.setDesignResolutionSize(720, 1440, ResolutionPolicy.SHOW_ALL);
     view.resizeWithBrowserSize(true);
@@ -81,14 +100,31 @@ export class TutorialController extends Component {
   }
   private async loadGame(): Promise<void> {
     const farm = this.initialLevel === 'farm';
+    const editorMode = sys.isBrowser && new URLSearchParams(window.location.search).has('editorLevel');
+    const editorMap = farm ? 'farm' : 'tutorial';
+    let edited: { level: LevelData; unitConfig: UnitConfig; revision: string } | null = null;
+    if (editorMode) {
+      const response = await fetch(`http://127.0.0.1:7460/api/playtest/${editorMap}`);
+      if (!response.ok) throw Error('编辑器测试数据读取失败，请保持本地编辑器运行');
+      edited = await response.json();
+    }
     const paths = ['map/ground', 'map/tree', 'story/prologue-v2/hope-goddess', 'story/prologue-v2/01-exile',
       ...(farm ? ['map/farm/ground', 'map/farm/minimap', ...FARM_PROP_KINDS.map(kind => 'map/farm/' + kind)] : []),
-      ...['farmer','farmwoman','zombie', ...(farm ? ['skeleton'] : [])].flatMap(kind => ['idle','walk','run'].map(action => `characters/${kind}/${action}`))];
-    const [level, textures] = await Promise.all([
-      new Promise<LevelData>((resolve, reject) => resources.load(farm ? 'data/breezewind-farm' : 'data/meadow-lake', JsonAsset,
+      ...['farmer','farmwoman','zombie','skeleton','soldier'].flatMap(kind =>
+        ['idle','walk','run', ...(['zombie','skeleton','soldier'].includes(kind) ? ['attack'] : [])]
+          .map(action => `characters/${kind}/${action}`))];
+    const [level, textures, unitConfig] = await Promise.all([
+      edited ? Promise.resolve(edited.level) : new Promise<LevelData>((resolve, reject) => resources.load(farm ? 'data/breezewind-farm' : 'data/meadow-lake', JsonAsset,
         (error, asset) => error ? reject(error) : resolve(asset.json as LevelData))),
-      Promise.all(paths.map(path => new Promise<Texture2D>((resolve, reject) => resources.load(path + '/texture', Texture2D,
-        (error, asset) => error ? reject(error) : resolve(asset))))),
+      Promise.all(paths.map(path => new Promise<Texture2D>((resolve, reject) => {
+        if (edited && ['map/ground', 'map/farm/ground', 'map/farm/minimap'].includes(path)) {
+          const image = path.endsWith('minimap') ? 'minimap' : 'ground';
+          assetManager.loadRemote<ImageAsset>(`http://127.0.0.1:7460/assets/playtest/${editorMap}/${image}.png?v=${edited.revision}`, { ext: '.png' },
+            (error, asset) => { if (error) reject(error); else { const texture = new Texture2D(); texture.image = asset; resolve(texture); } });
+        } else resources.load(path + '/texture', Texture2D, (error, asset) => error ? reject(error) : resolve(asset));
+      }))),
+      edited ? Promise.resolve(parseUnitConfig(edited.unitConfig)) : new Promise<UnitConfig>((resolve, reject) => resources.load('data/unit-stats', JsonAsset,
+        (error, asset) => { if (error) reject(error); else { try { resolve(parseUnitConfig(asset.json)); } catch (failure) { reject(failure); } } })),
     ]);
     if (!isValid(this.node)) return;
     textures.forEach((texture, index) => {
@@ -110,9 +146,12 @@ export class TutorialController extends Component {
           return frame;
         }));
     });
-    this.model = new Simulation(level, { seed: this.newRoundSeed(),
-      ...(farm ? { farmerCount: 10, farmwomanCount: 10, deploymentMinRow: 48, initialZombies: 3, initialSkeletons: 3 } : {}) });
-    this.guideFlow = new PrologueFlow(farm ? 'farm' : 'tutorial');
+    this.model = new Simulation(level, { seed: this.newRoundSeed(), unitStats: unitConfig.units,
+      ...(farm ? { farmerCount: 10, farmwomanCount: 10, deploymentMinRow: 48, initialZombies: 3, initialSkeletons: 3 } : {}),
+      ...level.gameplay, soldierCount: level.soldierSpawns?.length ?? 0, soldierPositions: level.soldierSpawns });
+    this.guideFlow = new PrologueFlow(farm ? 'farm' : 'tutorial', unitConfig.units.skeleton);
+    this.unitConfig = unitConfig;
+    this.model.units.forEach(unit => this.campaign.unlockUnit(unit.kind)); this.saveCampaign();
     this.buildUI(); this.syncActors(); this.refreshHUD();
     if (farm) { this.model.paused = this.guideFlow.hasDialogue; return; }
     if (this.campaign.isComplete(0) && !this.enteredFromMenu) { this.showLevelSelect(); return; }
@@ -151,14 +190,13 @@ export class TutorialController extends Component {
     const farm = this.initialLevel === 'farm';
     this.label(this.root, '失 控 王 国', -140, farm ? 690 : 650, 360, farm ? 44 : 56, farm ? 32 : 36);
     this.label(this.root, farm ? '第一章 · 第一节\n微风小镇外农场' : '序章 · 湖畔村落', -140, farm ? 632 : 604, 360, farm ? 64 : 42, 24, C.green);
-    this.pauseText = this.button(this.root, '暂停', 258, 644, 112, 64, () => this.togglePause());
-    this.progress = this.label(this.root, '', 0, 555, 640, 44, 24);
+    this.pauseText = this.button(this.root, '暂停', 268, 667, 104, 52, () => this.togglePause());
+    this.progress = this.label(this.root, '', -4, 544, 640, 36, 24);
     if (farm) {
-      this.farmMap = new FarmMapView(this.root, model.level, this.frames, model.rules.deploymentMinRow, (x, y) => this.deployAt(x, y));
+      this.farmMap = new FarmMapView(this.root, model.level, this.frames, model.rules.deploymentMinRow, () => this.cancelMapInput());
       this.board = this.farmMap.board; this.actors = this.farmMap.actors; this.placement = this.farmMap.placement;
       this.treeDepths.push(...this.farmMap.treeDepths);
       this.pauseText.node.parent!.setPosition(-258, 571);
-      this.root.children.filter(node => node.name.startsWith('Speed-')).forEach((node, i) => node.setPosition(-132 + i * 84, 571));
       this.progress.node.setPosition(-86, 532); this.progress.node.getComponent(UITransform)!.setContentSize(460, 24);
     } else {
     this.board = this.node2D('Map', this.root, 640, 960, 0, 40);
@@ -180,10 +218,15 @@ export class TutorialController extends Component {
       sprite.node.getComponent(UITransform)!.setAnchorPoint(0.5, 0);
       this.treeDepths.push({ node: sprite.node, x: tree.x + 0.5, y: tree.y + 0.65, opacity: sprite.node.addComponent(UIOpacity) });
     });
-    this.board.on(Node.EventType.TOUCH_END, this.placeAtTouch, this);
     }
     this.feedback = new BattleFeedback(this.farmMap?.world ?? this.board,
       kind => this.frames.get(`characters/${kind}/idle/2`)![0]);
+    this.summonReticle = this.node2D('SummonReticle', this.feedback.effectsLayer, 80, 80).addComponent(Graphics);
+    this.summonReticle.node.active = false;
+    this.board.on(Node.EventType.TOUCH_START, this.beginMapInput, this);
+    this.board.on(Node.EventType.TOUCH_MOVE, this.moveMapInput, this);
+    this.board.on(Node.EventType.TOUCH_END, this.endMapInput, this);
+    this.board.on(Node.EventType.TOUCH_CANCEL, this.cancelMapInput, this);
     this.panel(this.root, 'Hotbar', 0, -607, 604, 128, '#101815');
     for (let i = 0; i < 5; i++) {
       const x = (i - 2) * 116;
@@ -201,6 +244,7 @@ export class TutorialController extends Component {
         slot.node.on(Node.EventType.TOUCH_END, () => {
           if (this.prologue.busy || this.model!.paused || this.guideFlow.hasDialogue) return;
           if (kind === 'skeleton' && !this.guideFlow.skeletonUnlocked) return;
+          this.cancelMapInput(); this.inspector.close();
           this.guideFlow.selectSummon(kind); this.selected = true; this.selectedKind = kind;
           this.prologue.refresh(); this.refreshHUD();
         });
@@ -208,15 +252,17 @@ export class TutorialController extends Component {
     }
     this.label(this.root, '僵尸', -232, -688, 104, 32, 22, C.green);
     if (farm) this.label(this.root, '骷髅兵', -116, -688, 104, 32, 22, C.green);
-    this.label(this.root, farm ? `制造混乱 · 清除 ${model.totalHumans} 名村民` : `感染全部 ${model.totalHumans} 名村民`, farm ? 130 : 58, -688, farm ? 360 : 430, 32, farm ? 20 : 22);
+    this.label(this.root, farm ? `制造混乱 · 清除 ${model.totalHumans} 名敌方` : `感染全部 ${model.totalHumans} 名村民`, farm ? 130 : 58, -688, farm ? 360 : 430, 32, farm ? 20 : 22);
     this.selected = false;
     this.prologue = new PrologueView(this.root, this.guideFlow,
       this.frames.get('story/prologue-v2/hope-goddess')![0], id => this.loadStoryFrame(id), () => this.advanceGuide());
     this.hint = this.prologue.hint;
+    this.inspector = new UnitInspector(this.root, this.feedback.effectsLayer, this.frames);
   }
   private advanceGuide(): void {
     if (this.prologue.busy || !this.guideFlow.hasDialogue) return;
     this.guideFlow.advance(); this.model!.paused = this.guideFlow.hasDialogue;
+    if (this.guideFlow.skeletonUnlocked) { this.campaign.unlockUnit('skeleton'); this.saveCampaign(); }
     this.prologue.refresh(); this.refreshHUD();
   }
   private loadStoryFrame(id: string): Promise<SpriteFrame> {
@@ -237,17 +283,74 @@ export class TutorialController extends Component {
     });
     this.storyLoads.set(path, promise); return promise;
   }
-  private placeAtTouch(event: EventTouch): void {
+  private mapCoordinates(event: EventTouch): { x: number; y: number; screenX: number; screenY: number } {
     // This canvas is centred at world origin. UI coordinates assume a different
     // origin; use the rendering camera so letterboxing and phone DPR stay correct.
     const p = event.getLocation();
     const camera = this.root.getComponent(Canvas)!.cameraComponent!;
     const world = camera.screenToWorld(new Vec3(p.x, p.y, 0));
-    const local = this.board.getComponent(UITransform)!.convertToNodeSpaceAR(world);
-    this.deployAt((local.x + 320) / 32, (480 - local.y) / 32);
+    const local = (this.farmMap?.world ?? this.board).getComponent(UITransform)!.convertToNodeSpaceAR(world);
+    const screen = this.board.getComponent(UITransform)!.convertToNodeSpaceAR(world);
+    return { x: (local.x + 320) / 32, y: (480 - local.y) / 32, screenX: screen.x, screenY: screen.y };
+  }
+  private beginMapInput(event: EventTouch): void {
+    if (!this.model || this.model.paused || this.model.finished || this.modal || this.prologue.busy) return;
+    const p = this.mapCoordinates(event), unit = unitAtPoint(this.model.units, p);
+    const pointer = event.getID(); if (pointer === null) return;
+    if (!this.gesture.begin(pointer, p.screenX, p.screenY,
+      !unit && this.selected && this.guideFlow.canDeploy && this.model.stock(this.selectedKind) > 0)) return;
+    this.mapInput = { x: p.x, y: p.y, cameraX: this.farmMap?.viewport.x ?? 0, cameraY: this.farmMap?.viewport.y ?? 0, inspectId: unit?.id ?? null };
+    if (!unit) this.inspector.close();
+  }
+  private moveMapInput(event: EventTouch): void {
+    if (!this.mapInput) return;
+    const p = this.mapCoordinates(event);
+    const pointer = event.getID(); if (pointer === null || !this.gesture.move(pointer, p.screenX, p.screenY)) return;
+    this.mapInput.x = p.x; this.mapInput.y = p.y;
+    if (this.gesture.mode === 'pan') this.farmMap?.panTo(this.mapInput.cameraX - this.gesture.dx, this.mapInput.cameraY + this.gesture.dy);
+  }
+  private endMapInput(event: EventTouch): void {
+    const pointer = event.getID(); if (pointer === null) return;
+    const point = this.mapInput, mode = this.gesture.end(pointer);
+    if (mode === 'idle') return;
+    this.cancelMapInput();
+    if (mode !== 'pending' || !point || this.model!.paused || this.modal) return;
+    if (point.inspectId !== null) {
+      const target = this.model!.units.find(u => u.id === point.inspectId);
+      if (target) this.inspector.select(target);
+      return; // A unit dying before release must never turn inspection into a summon.
+    }
+    const unit = unitAtPoint(this.model!.units, point);
+    if (unit) { this.inspector.select(unit); return; }
+    this.deployAt(point.x, point.y);
+  }
+  private cancelMapInput(): void {
+    const active = this.gesture.mode === 'continuous';
+    this.gesture.cancel(); this.mapInput = null;
+    if (this.summonReticle) this.summonReticle.node.active = false;
+    if (active && this.prologue) this.prologue.refresh();
+  }
+  private updateMapInput(dt: number): void {
+    if (this.model!.paused || this.model!.finished || this.modal || this.prologue.busy) { this.cancelMapInput(); return; }
+    if (!this.mapInput) return;
+    const count = this.gesture.advance(dt);
+    for (let i = 0; i < count && this.mapInput; i++) {
+      const point = continuousPlacement(this.model!, this.mapInput, this.selectedKind);
+      if (point) this.deployAt(point.x, point.y);
+      if (this.model!.stock(this.selectedKind) <= 0) { this.cancelMapInput(); return; }
+    }
+    const g = this.summonReticle, p = this.mapInput;
+    const legal = !!p && !!continuousPlacement(this.model!, p, this.selectedKind);
+    if (this.gesture.mode === 'continuous') this.hint.string = legal ? '连续召唤中 · 松手停止\n可缓慢移动手指，选择附近的绿色空地。' : '此处无法召唤 · 移向绿色空地\n松手停止，不会消耗召唤次数。';
+    g.node.active = !!p && p.inspectId === null && this.selected && ['pending', 'continuous'].includes(this.gesture.mode);
+    if (g.node.active && p) {
+      g.node.setPosition(p.x * 32 - 320, 480 - p.y * 32); g.clear();
+      g.strokeColor = Color.fromHEX(new Color(), !legal ? '#DD9A77' : this.gesture.mode === 'continuous' ? C.green : C.gold); g.lineWidth = 3;
+      g.arc(0, 0, 21, Math.PI / 2, Math.PI / 2 + Math.PI * 2 * Math.min(1, this.gesture.elapsed / SummonGesture.holdSeconds), false); g.stroke();
+    }
   }
   private deployAt(x: number, y: number): void {
-    if (!this.model || this.prologue.busy || this.model.paused) return;
+    if (!this.model || this.prologue.busy || this.model.paused || this.model.finished || this.modal) return;
     if (!this.selected || !this.guideFlow.canDeploy) {
       this.hint.string = this.farmMap ? '先点击下方兵种头像，\n选中后再点击绿色空地。' : '先点击下方发光的僵尸头像，\n选中后再点击绿色空地。'; return;
     }
@@ -265,11 +368,12 @@ export class TutorialController extends Component {
     const health = this.node2D('Health', node, 40, 6, 0, 48).addComponent(Graphics);
     const alert = this.label(node, '!', 0, 54, 40, 46, 36, C.gold);
     alert.isBold = true; alert.node.active = false;
-    return { node, body, alert, health, alertUntil: -1, hitUntil: -1, attackUntil: -1 };
+    return { node, body, alert, health, alertUntil: -1, hitUntil: -1,
+      attackRemaining: 0, attackDuration: 0, attackDirection: unit.direction };
   }
-  private bodyFrames(unit: Unit): SpriteFrame[] {
-    const action = unit.state === 'run' ? 'run' : unit.state === 'walk' ? 'walk' : 'idle';
-    return this.frames.get(`characters/${unit.kind}/${action}/${unit.direction}`)!;
+  private bodyFrames(unit: Unit, action = unit.state === 'run' ? 'run' : unit.state === 'walk' ? 'walk' : 'idle',
+    direction: number = unit.direction): SpriteFrame[] {
+    return this.frames.get(`characters/${unit.kind}/${action}/${direction}`)!;
   }
   private syncActors(): void {
     const model = this.model!;
@@ -284,20 +388,29 @@ export class TutorialController extends Component {
       let actor = this.actorViews.get(unit.id);
       if (!actor) { actor = this.createActor(unit); this.actorViews.set(unit.id, actor); }
       actor.node.setPosition(unit.x * 32 - 320, 480 - unit.y * 32);
-      const frames = this.bodyFrames(unit), fps = unit.state === 'run' ? 18 : unit.state === 'walk' ? 10.5 : 4;
-      actor.body.spriteFrame = frames[Math.floor(this.clock * fps + unit.id) % frames.length];
+      const recovering = actor.attackRemaining > 0;
+      const attacking = unit.attackDamage > 0 && (unit.state === 'attacking' || recovering);
+      const action = attacking ? 'attack' : unit.state === 'run' ? 'run' : unit.state === 'walk' ? 'walk' : 'idle';
+      const direction = recovering ? actor.attackDirection : unit.direction;
+      const frames = this.bodyFrames(unit, action, direction);
+      const fps = unit.state === 'run' ? 18 : unit.state === 'walk' ? 10.5 : 4;
+      // Contact waits for the existing damage interval. Hit events start frame 4,
+      // including lethal hits whose target has already left the combat state.
+      const attackFrame = recovering ? 4 + Math.min(3, Math.floor((1 - actor.attackRemaining / actor.attackDuration) * 4)) :
+        Math.min(3, Math.floor(unit.attackElapsed / unit.attackInterval * 4));
+      actor.body.spriteFrame = frames[attacking ? attackFrame : Math.floor(this.clock * fps + unit.id) % frames.length];
       actor.body.node.getComponent(UITransform)!.setContentSize(64, 64);
       actor.body.color = this.clock < actor.hitUntil ? new Color(255, 155, 130) : Color.WHITE;
-      const lunging = this.clock < actor.attackUntil;
-      const dx = [0, -1, 0, 1, -0.7, 0.7, -0.7, 0.7][unit.direction];
-      const dy = [1, 0, -1, 0, 0.7, 0.7, -0.7, -0.7][unit.direction];
-      actor.body.node.setPosition(lunging ? dx * 3 : 0, lunging ? dy * 3 : 0);
+      const lunge = recovering ? 3 * actor.attackRemaining / actor.attackDuration : 0;
+      const dx = [0, -1, 0, 1, -0.7, 0.7, -0.7, 0.7][direction];
+      const dy = [1, 0, -1, 0, 0.7, 0.7, -0.7, -0.7][direction];
+      actor.body.node.setPosition(dx * lunge, dy * lunge);
       actor.alert.node.active = this.clock < actor.alertUntil && !isFriendly(unit);
       actor.alert.node.setPosition(0, 50 + Math.max(0, 0.8 - (actor.alertUntil - this.clock)) * 16);
       actor.health.clear();
-      if (unit.state === 'captured' || unit.hp < unit.maxHp) {
+      if (unit.kind === 'soldier' || unit.state === 'captured' || unit.hp < unit.maxHp) {
         actor.health.fillColor = new Color(24, 33, 30); actor.health.rect(-19, -1, 38, 7); actor.health.fill();
-        actor.health.fillColor = isFriendly(unit) ? new Color(183, 235, 128) : new Color(243, 164, 103);
+        actor.health.fillColor = unit.kind === 'soldier' ? new Color(239, 85, 77) : isFriendly(unit) ? new Color(183, 235, 128) : new Color(243, 164, 103);
         actor.health.rect(-18, 0, 36 * Math.max(0, unit.hp / unit.maxHp), 5); actor.health.fill();
       }
       depths.push({ node: actor.node, y: unit.y });
@@ -305,32 +418,45 @@ export class TutorialController extends Component {
     depths.sort((a, b) => a.y - b.y).forEach((item, index) => item.node.setSiblingIndex(index));
     this.farmMap?.sync(model.units);
     this.feedback.syncRemains(model.remains);
+    this.inspector?.update(model.units);
   }
   update(dt: number): void {
     if (!this.model) return;
+    this.codex?.update(Math.min(dt, .1)); this.updateMapInput(Math.min(dt, .25));
     // Readability is measured in real seconds, including the last hit after simulation stops.
     const feedbackDt = this.model.paused ? 0 : Math.min(dt, .25);
     this.feedback.update(feedbackDt);
+    for (const actor of this.actorViews.values()) {
+      actor.attackRemaining = Math.max(0, actor.attackRemaining - feedbackDt);
+    }
     if (this.victoryDelay >= 0) {
       this.victoryDelay -= feedbackDt;
       if (this.victoryDelay <= 0) {
         this.victoryDelay = -1;
-        if (this.farmMap) this.showVictory();
+        if (this.model.phase === 'lost') this.showDefeat();
+        else if (this.farmMap) this.showVictory();
         else this.prologue.showComic([3], '前往选关界面 →', () => this.showLevelSelect());
       }
     }
-    if (!this.model.paused && this.model.phase !== 'won') {
+    if (!this.model.paused && !this.model.finished) {
       this.clock += Math.min(dt, 0.25);
     }
     this.model.advance(dt);
     for (const event of this.model.drainEvents()) {
       if (event.type === 'hit') {
         this.feedback.hit(event);
-        const victim = this.actorViews.get(event.id), attacker = this.actorViews.get(event.sourceId);
+        const victim = this.actorViews.get(event.id);
         if (victim) {
           victim.hitUntil = this.clock + 0.12;
         }
-        if (attacker) attacker.attackUntil = this.clock + 0.12;
+        const source = this.model.units.find(unit => unit.id === event.sourceId);
+        if (source) {
+          let attacker = this.actorViews.get(source.id);
+          if (!attacker) { attacker = this.createActor(source); this.actorViews.set(source.id, attacker); }
+          attacker.attackDuration = Math.min(.16, source.attackInterval * .35);
+          attacker.attackRemaining = attacker.attackDuration;
+          attacker.attackDirection = event.direction;
+        }
       } else if (event.type === 'alert') {
         const actor = this.actorViews.get(event.id); if (actor) actor.alertUntil = this.clock + 0.8;
         if (!this.firstAlert) { this.firstAlert = true; this.guideFlow.alerted(); this.prologue.refresh(); }
@@ -340,11 +466,13 @@ export class TutorialController extends Component {
         this.feedback.conversion(event.x, event.y);
         if (!this.firstInfection) { this.firstInfection = true; this.guideFlow.converted(); this.prologue.refresh(); }
       } else if (event.type === 'died') {
-        this.guideFlow.killed(); this.prologue.refresh();
+        if (!event.friendly) { this.guideFlow.killed(); this.prologue.refresh(); }
+      } else if (event.type === 'lost') {
+        this.victoryDelay = .9;
       } else if (event.type === 'won') {
         this.hasWon = true; this.guideFlow.won(); this.prologue.refresh();
         this.campaign.complete(this.farmMap ? 1 : 0);
-        try { sys.localStorage.setItem(CAMPAIGN_STORAGE_KEY, this.campaign.serialize()); } catch { /* The current session still retains progress. */ }
+        this.saveCampaign();
         this.victoryDelay = .9;
       }
     }
@@ -353,11 +481,11 @@ export class TutorialController extends Component {
   private refreshHUD(): void {
     if (!this.model) return;
     const deaths = this.model.deadHumans ? `   死亡 ${this.model.deadHumans}` : '';
-    this.progress.string = this.farmMap ? `混乱 ${this.model.converted + this.model.deadHumans}/${this.model.totalHumans}   感染 ${this.model.converted}   击杀 ${this.model.deadHumans}   我方 ${this.model.friendlyCount}` :
+    this.progress.string = this.farmMap ? `混乱 ${this.model.converted + this.model.deadHumans}/${this.model.totalHumans}  敌军 ${this.model.soldierCount}  我方 ${this.model.friendlyCount}` :
       `感染 ${this.model.converted} / ${this.model.totalHumans}     村民 ${this.model.humanCount}     僵尸 ${this.model.zombieCount}${deaths}`;
     this.inventory.string = String(this.model.remainingZombies);
     this.inventory.color = Color.fromHEX(new Color(), this.model.remainingZombies ? C.cream : C.edge);
-    this.placement.node.active = this.selected && this.model.stock(this.selectedKind) > 0 && this.model.phase !== 'won' && !this.guideFlow.hasDialogue;
+    this.placement.node.active = this.selected && this.model.stock(this.selectedKind) > 0 && !this.model.finished && !this.guideFlow.hasDialogue;
     this.slotBorder.clear(); this.slotBorder.lineWidth = 4;
     this.slotBorder.strokeColor = Color.fromHEX(new Color(), this.guideFlow.stage === 'select' && this.guideFlow.highlightSummon === 'zombie' ? C.gold : this.selected && this.selectedKind === 'zombie' && this.model.remainingZombies ? C.green : C.edge);
     this.slotBorder.rect(-50, -50, 100, 100); this.slotBorder.stroke();
@@ -374,7 +502,7 @@ export class TutorialController extends Component {
 
   }
   private togglePause(): void {
-    if (!this.model || this.model.phase === 'won' || this.prologue.busy || this.guideFlow.hasDialogue) return;
+    if (!this.model || this.model.finished || this.prologue.busy || this.guideFlow.hasDialogue) return;
     this.model.togglePause();
     if (this.model.paused) {
       this.modal = this.panel(this.root, 'Paused', 0, 0, 720, 1440, '#16251F').node;
@@ -402,12 +530,16 @@ export class TutorialController extends Component {
     this.button(this.modal, '再试一次', 0, -130, 320, 80, () => this.restart());
     this.button(this.modal, '选择关卡', 0, -250, 420, 80, () => this.showLevelSelect());
   }
+  private showDefeat(): void {
+    this.modal = this.panel(this.root, 'Defeat', 0, 0, 720, 1440, C.ink).node;
+    this.modal.addComponent(BlockInputEvents);
+    this.label(this.modal, '部队已被王国士兵击败', 0, 170, 660, 90, 36, '#EF554D');
+    this.label(this.modal, `制造混乱 ${this.model!.converted + this.model!.deadHumans} / ${this.model!.totalHumans}\n尝试集结部队，再一起进攻。`, 0, 45, 620, 120, 28);
+    this.button(this.modal, '再试一次', 0, -130, 320, 80, () => this.restart());
+    this.button(this.modal, '选择关卡', 0, -240, 360, 80, () => this.showLevelSelect());
+  }
   private showLevelSelect(): void {
-    this.modal?.destroy(); this.model!.paused = true;
-    const menu = this.panel(this.root, 'LevelSelect', 0, 0, 720, 1440, C.ink).node;
-    this.modal = menu; menu.addComponent(BlockInputEvents);
-    this.label(menu, '失 控 王 国', 0, 566, 620, 70, 40, C.green);
-    this.label(menu, '选 择 关 卡', 0, 480, 600, 60, 30);
+    const menu = this.beginHub('levels');
     this.label(menu, this.hasWon ? `${this.farmMap ? '关卡 1' : '关卡 0'} 已完成 · 感染 ${this.model!.converted} · 死亡 ${this.model!.deadHumans}` : '从这里选择你的下一场混乱', 0, 405, 640, 52, 23, C.gold);
     LEVELS.forEach((level, index) => {
       const y = 226 - index * 280, unlocked = this.campaign.canEnter(level.id);
@@ -425,9 +557,35 @@ export class TutorialController extends Component {
       });
     });
     this.label(menu, '关卡进度会自动保存在本机', 0, -306, 600, 40, 21, '#9EA58B');
-    if (!this.hasWon) this.button(menu, '返回当前关卡', 0, -436, 360, 76, () => {
-      menu.destroy(); this.modal = null; this.model!.paused = this.guideFlow.hasDialogue; this.refreshHUD();
+    this.addHubReturn(menu, -436);
+  }
+  private beginHub(tab: 'levels' | 'codex'): Node {
+    this.cancelMapInput(); this.inspector.close(); this.codex = null;
+    if (this.modal) { this.modal.active = false; this.modal.destroy(); }
+    this.model!.paused = true;
+    const menu = this.panel(this.root, tab === 'levels' ? 'LevelSelect' : 'UnitCodex', 0, 0, 720, 1440, C.ink).node;
+    this.modal = menu; menu.addComponent(BlockInputEvents);
+    this.label(menu, '失 控 王 国', 0, 580, 620, 70, 40, C.green);
+    const levels = this.button(menu, '选择关卡', -154, 480, 280, 66, () => this.showLevelSelect());
+    const codex = this.button(menu, '单位图鉴', 154, 480, 280, 66, () => this.showUnitCodex());
+    (tab === 'levels' ? levels : codex).color = Color.fromHEX(new Color(), C.gold);
+    return menu;
+  }
+  private showUnitCodex(): void {
+    const menu = this.beginHub('codex');
+    const count = Object.keys(this.unitConfig.units).filter(kind => this.campaign.isUnitUnlocked(kind as Unit['kind'])).length;
+    this.label(menu, `已解锁 ${count} / 5 · 点击头像查看`, 0, 408, 600, 42, 23, C.gold);
+    this.codex = new UnitCodex(menu, this.unitConfig, this.campaign, this.frames);
+    this.addHubReturn(menu, -596);
+  }
+  private addHubReturn(menu: Node, y: number): void {
+    if (!this.model!.finished) this.button(menu, '返回当前关卡', 0, y, 360, 76, () => {
+      menu.destroy(); this.modal = null; this.codex = null;
+      this.model!.paused = this.guideFlow.hasDialogue; this.refreshHUD();
     });
+  }
+  private saveCampaign(): void {
+    try { sys.localStorage.setItem(CAMPAIGN_STORAGE_KEY, this.campaign.serialize()); } catch { /* Retain progress for this session if storage is unavailable. */ }
   }
   private enterLevel(id: LevelId): void {
     if (!this.campaign.canEnter(id)) return;
@@ -456,6 +614,7 @@ export class TutorialController extends Component {
     });
   }
   private restart(): void {
+    this.cancelMapInput(); this.inspector.close(); this.codex = null;
     this.modal?.destroy(); this.modal = null;
     for (const actor of this.actorViews.values()) actor.node.destroy();
     this.actorViews.clear(); this.model!.reset(this.newRoundSeed()); this.clock = 0;
@@ -467,6 +626,7 @@ export class TutorialController extends Component {
     this.syncActors(); this.refreshHUD();
   }
   onDestroy(): void {
+    if (sys.isBrowser) window.removeEventListener('blur', this.cancelOnBlur);
     for (const frames of this.frames.values()) for (const frame of frames) frame.destroy();
     for (const texture of this.textures) texture.decRef();
   }

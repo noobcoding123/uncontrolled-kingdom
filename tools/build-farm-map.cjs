@@ -80,7 +80,7 @@ async function main(){
  await sharp(overview).png().toFile(path.join(out,'farm-overview.png'));
  await sharp(overview).resize(128,160,{kernel:'nearest'}).png().toFile(path.join(out,'minimap.png'));
  const level={id:'breezewind-farm',chapter:'第一章 · 第一节',name:'微风小镇外农场',width:W,height:H,tileSize:T,blocked,ground,trees,props,
-  fields,deploymentMinRow:48,initialView:{x:8*T,y:30*T},status:'farm-map-first-playable'};
+   fields,soldierSpawns:[{x:21.5,y:46.5},{x:38.5,y:46.5}],deploymentMinRow:48,initialView:{x:8*T,y:30*T},status:'farm-map-first-playable'};
  write(path.join(out,'breezewind-farm.json'),level);write(path.join(res,'data/breezewind-farm.json'),level);
  for(const name of ['ground','minimap'])fs.copyFileSync(path.join(out,name+'.png'),path.join(res,'map/farm',name+'.png'));
  for(const [kind,data] of Object.entries(assets))fs.writeFileSync(path.join(res,'map/farm',kind+'.png'),data);
@@ -92,6 +92,10 @@ async function main(){
   {url:'https://github.com/ElizaWy/LPC',license:'OGA-BY-3.0',file:'tilled_soil.png'},
  ].map(s=>({...s,sha256:crypto.createHash('sha256').update(fs.readFileSync(path.join(source,s.file))).digest('hex')})),
  mapArtworkLicense:'CC-BY-SA-4.0',changes:'Crop and assemble original LPC art, compose farm buildings, lay out roads/fields/fences/pond; map source and derivatives supplied.'});
+ if(fs.existsSync(path.join(root,'art/editor/project.json'))){
+  const {EditorStore}=require('./editor/project.cjs');
+  const editor=await new EditorStore(root).init();await editor.reapply('farm');
+ }
  console.log(JSON.stringify({map:[W,H],areaMultiple:W*H/600,props:props.length,trees:trees.length,fields:fields.length,treeSize:[treeMeta.width,treeMeta.height]}));
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>失控王国 · 编辑器</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark">失</span><div>失控王国<small>游戏编辑器</small></div></div>
+    <nav aria-label="编辑页面">
+      <button class="nav-item active" data-page="map"><span>▦</span> 地图编辑</button>
+      <button class="nav-item" data-page="units"><span>☷</span> 单位数值</button>
+    </nav>
+    <div class="side-section"><div class="section-label">关卡</div><div id="map-list"></div></div>
+    <div class="sidebar-bottom"><span class="connection-dot"></span><span>本地工程</span><small>保存后刷新游戏即可生效</small></div>
+  </aside>
+  <main>
+    <header class="topbar">
+      <div><div id="breadcrumb" class="breadcrumb">地图编辑 / 关卡 1</div><h1 id="page-title">微风小镇外农场</h1></div>
+      <div class="header-actions"><span id="save-state" role="status">正在读取工程…</span><button id="save-button" class="button secondary" disabled>保存到游戏</button><button id="preview-button" class="button primary" disabled>保存并测试 <span>↗</span></button></div>
+    </header>
+    <div id="message" role="alert" hidden></div>
+    <section id="map-page" class="map-layout">
+      <aside class="tool-panel">
+        <div class="panel-heading">绘制工具</div>
+        <div class="tool-pair"><button class="tool-button selected" data-tool="select" title="选择并拖动物件">↖ <span>选择 / 移动</span></button><button class="tool-button" data-tool="pan">✥ <span>平移画布</span></button></div>
+        <div class="section-label">地形</div><div id="terrain-palette" class="palette"></div>
+        <label class="inline-label" for="brush-size">笔刷大小 <select id="brush-size"><option value="1">1 格</option><option value="2">2 格</option><option value="3">3 格</option></select></label>
+        <div class="section-label">通行与物件</div>
+        <div class="tool-pair"><button class="tool-button" data-tool="block">▧ <span>添加阻挡</span></button><button class="tool-button" data-tool="unblock">□ <span>解除阻挡</span></button><button class="tool-button" data-tool="tree">♠ <span>种树</span></button><button class="tool-button" data-tool="erase">⌫ <span>移除物件</span></button></div>
+        <div class="section-label">敌方出生点</div>
+        <button class="spawn-tool tool-button" data-tool="soldier"><span class="soldier-icon"></span><span>王国士兵<small>点击空地放置</small></span><span class="red-dot"></span></button>
+        <div class="section-label">建筑与道具</div><div id="prop-palette" class="prop-palette"></div>
+        <p id="tool-help" class="tool-help">点击选择物件，拖动调整位置。</p>
+      </aside>
+      <div class="canvas-column">
+        <div class="canvas-toolbar"><div class="history-actions"><button id="undo-button" title="撤销 Ctrl+Z" disabled>↶</button><button id="redo-button" title="重做 Ctrl+Y" disabled>↷</button><span class="divider"></span><label><input id="show-grid" type="checkbox" checked> 网格</label><label><input id="show-collision" type="checkbox"> 阻挡</label><label><input id="show-deployment" type="checkbox"> 放置区域</label></div><div class="zoom-actions"><button id="zoom-out" aria-label="缩小">−</button><span id="zoom-label">适应</span><button id="zoom-in" aria-label="放大">＋</button><button id="fit-button">适应画布</button></div></div>
+        <div id="viewport" class="viewport" tabindex="0" aria-label="地图画布，可用空格拖动平移"><div id="canvas-wrap" class="canvas-wrap"><canvas id="map-canvas" aria-label="地图编辑画布"></canvas></div><div id="loading" class="loading">正在加载地图素材…</div></div>
+        <div class="canvas-status"><span id="coordinates">移动鼠标查看格子信息</span><span>空格＋拖动平移 · Ctrl＋滚轮缩放 · Ctrl＋Z 撤销</span></div>
+      </div>
+      <aside class="inspector">
+        <div class="panel-heading">关卡设置</div>
+        <div class="map-facts"><span id="map-size">48 × 60 格</span><span>每格 32 px</span></div>
+        <label class="field-label">农夫数量<input id="farmer-count" type="number" min="0" max="100" step="1"></label>
+        <label class="field-label">农妇数量<input id="farmwoman-count" type="number" min="0" max="100" step="1"></label>
+        <label class="field-label">可放置区域起始行<input id="deployment-row" type="number" min="1" step="1"><small>按从上到下的第几行填写</small></label>
+        <div id="summon-summary" class="summary-line"></div>
+        <div class="section-label">地图概览</div><canvas id="overview" width="160" height="200" aria-label="地图概览，点击定位画布"></canvas>
+        <div class="legend"><span><i class="red-dot"></i>士兵出生点</span><span id="spawn-count"></span></div>
+        <div id="selection-panel" hidden><div class="section-label">选中物件</div><div id="selection-name" class="selection-name"></div><div class="coordinate-fields"><label>X<input id="object-x" type="number" step="1"></label><label>Y<input id="object-y" type="number" step="1"></label></div><button id="delete-object" class="button danger">移除选中物件</button></div>
+        <p class="inspector-note">物件坐标从 0 开始，建筑以底部中心定位。地形、物件和出生点会随关卡保存。</p>
+      </aside>
+    </section>
+    <section id="units-page" class="units-page" hidden>
+      <div class="unit-intro"><div><h2>单位战斗属性</h2><p>填写每秒攻击次数，游戏会自动换算攻击间隔。移速以每秒移动格数计。</p></div></div>
+      <div class="unit-table-wrap"><table class="unit-table"><thead><tr><th>单位</th><th>生命值</th><th>攻击力</th><th>攻速 <small>次 / 秒</small></th><th>法力上限</th><th>行走移速</th><th>奔跑移速</th><th>每秒伤害</th></tr></thead><tbody id="unit-table-body"></tbody></table></div>
+      <div class="unit-notes"><div><span class="note-symbol">i</span><p>村民通过逃跑应对威胁，生命值和移动速度可调。士兵、僵尸和骷髅兵使用各自的攻击数值。</p></div><div><span class="note-symbol">i</span><p>法力配置会成为单位的法力上限与入场法力，供后续技能消耗使用。</p></div></div>
+      <div class="unit-example"><span>计算参考</span><p>每秒伤害 = 攻击力 × 攻速</p><p>攻击间隔 = 1 ÷ 攻速</p></div>
+    </section>
+  </main>
+  <script src="/app.js" defer></script>
+</body>
+</html>

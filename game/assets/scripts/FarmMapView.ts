@@ -8,12 +8,10 @@ export class FarmMapView {
   readonly viewport: MapViewport; readonly minimap: Node;
   readonly treeDepths: { node: Node; x: number; y: number; opacity: UIOpacity }[] = [];
   private markers: Graphics; private viewFrame: Graphics;
-  private panStart: { x: number; y: number; cameraX: number; cameraY: number } | null = null;
-  private dragged = false;
   private minimapOffset: { x: number; y: number } | null = null;
 
   constructor(private root: Node, private level: LevelData, frames: Map<string, SpriteFrame[]>,
-    deploymentMinRow: number, private place: (x: number, y: number) => void) {
+    deploymentMinRow: number, private cancelInput: () => void) {
     const width = level.width * level.tileSize, height = level.height * level.tileSize;
     this.viewport = new MapViewport(width, height);
     this.viewport.moveTo(8 * 32, height - 960);
@@ -45,11 +43,11 @@ export class FarmMapView {
     this.sprite(this.minimap, 'Terrain', frames.get('map/farm/minimap')![0], 128, 160);
     this.viewFrame = this.node('ViewportFrame', this.minimap, 128, 160).addComponent(Graphics);
     this.markers = this.node('UnitMarkers', this.minimap, 128, 160).addComponent(Graphics);
-    for (const [text, x, color] of [['我方', -40, new Color(91, 238, 100)], ['NPC', 25, Color.WHITE]] as const) {
+    for (const [text, x, color] of [['我方', -47, new Color(91, 238, 100)], ['村民', 0, Color.WHITE], ['敌军', 47, new Color(239, 85, 77)]] as const) {
       const g = this.node('LegendSquare', panel.node, 6, 6, x - 19, -83).addComponent(Graphics);
       g.fillColor = color; g.rect(-3, -3, 6, 6); g.fill();
-      const label = this.node('Legend', panel.node, 34, 18, x + 4, -83).addComponent(Label);
-      label.string = text; label.fontSize = 12; label.lineHeight = 16; label.color = Color.WHITE;
+      const label = this.node('Legend', panel.node, 30, 18, x + 2, -83).addComponent(Label);
+      label.string = text; label.fontSize = 10; label.lineHeight = 16; label.color = Color.WHITE;
       label.horizontalAlign = Label.HorizontalAlign.CENTER; label.verticalAlign = Label.VerticalAlign.CENTER;
     }
     // The map itself owns gestures; events stop here before reaching placement.
@@ -57,10 +55,6 @@ export class FarmMapView {
     this.minimap.on(Node.EventType.TOUCH_MOVE, this.minimapMove, this);
     this.minimap.on(Node.EventType.TOUCH_END, this.minimapEnd, this);
     this.minimap.on(Node.EventType.TOUCH_CANCEL, this.minimapEnd, this);
-    this.board.on(Node.EventType.TOUCH_START, this.panBegin, this);
-    this.board.on(Node.EventType.TOUCH_MOVE, this.panMove, this);
-    this.board.on(Node.EventType.TOUCH_END, this.panEnd, this);
-    this.board.on(Node.EventType.TOUCH_CANCEL, () => { this.panStart = null; this.dragged = false; });
     this.refreshView();
   }
   private node(name: string, parent: Node, w: number, h: number, x = 0, y = 0): Node {
@@ -75,25 +69,13 @@ export class FarmMapView {
     const p = event.getLocation(), camera = this.root.getComponent(Canvas)!.cameraComponent!;
     return node.getComponent(UITransform)!.convertToNodeSpaceAR(camera.screenToWorld(new Vec3(p.x, p.y, 0)));
   }
-  private panBegin(event: EventTouch): void {
-    const p = this.local(event, this.board); this.panStart = { x: p.x, y: p.y, cameraX: this.viewport.x, cameraY: this.viewport.y }; this.dragged = false;
-  }
-  private panMove(event: EventTouch): void {
-    if (!this.panStart) return;
-    const p = this.local(event, this.board), dx = p.x - this.panStart.x, dy = p.y - this.panStart.y;
-    if (Math.hypot(dx, dy) > 12) this.dragged = true;
-    if (this.dragged) { this.viewport.moveTo(this.panStart.cameraX - dx, this.panStart.cameraY + dy); this.refreshView(); }
-  }
-  private panEnd(event: EventTouch): void {
-    if (!this.panStart) return;
-    if (!this.dragged) { const p = this.local(event, this.world); this.place((p.x + 320) / 32, (480 - p.y) / 32); }
-    this.panStart = null; this.dragged = false;
-  }
+  panTo(x: number, y: number): void { this.viewport.moveTo(x, y); this.refreshView(); }
   private minimapPoint(event: EventTouch): { x: number; y: number } {
     const p = this.local(event, this.minimap); return this.viewport.minimapWorld((p.x + 64) / 128, (80 - p.y) / 160);
   }
   private minimapStart(event: EventTouch): void {
     event.propagationStopped = true;
+    this.cancelInput();
     const p = this.minimapPoint(event), v = this.viewport;
     const inside = p.x >= v.x && p.x <= v.x + v.width && p.y >= v.y && p.y <= v.y + v.height;
     this.minimapOffset = inside ? { x: p.x - v.x - v.width / 2, y: p.y - v.y - v.height / 2 } : { x: 0, y: 0 };
@@ -116,7 +98,7 @@ export class FarmMapView {
   sync(units: Unit[]): void {
     const g = this.markers; g.clear();
     for (const unit of units) {
-      g.fillColor = isFriendly(unit) ? new Color(91, 238, 100) : Color.WHITE;
+      g.fillColor = unit.kind === 'soldier' ? new Color(239, 85, 77) : isFriendly(unit) ? new Color(91, 238, 100) : Color.WHITE;
       const x = Math.max(-61.5, Math.min(61.5, unit.x / this.level.width * 128 - 64));
       const y = Math.max(-77.5, Math.min(77.5, 80 - unit.y / this.level.height * 160));
       g.rect(x - 2.5, y - 2.5, 5, 5); g.fill();

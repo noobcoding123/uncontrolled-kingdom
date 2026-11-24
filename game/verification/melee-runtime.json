@@ -1,0 +1,669 @@
+{
+  "date": "2026-11-24T04:28:18.656Z",
+  "engine": "Cocos Creator 3.8.6",
+  "resources": [
+    {
+      "kind": "zombie",
+      "directions": [
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8
+      ]
+    },
+    {
+      "kind": "skeleton",
+      "directions": [
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8
+      ]
+    },
+    {
+      "kind": "soldier",
+      "directions": [
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8
+      ]
+    }
+  ],
+  "farmSoldiers": [
+    {
+      "hp": 15,
+      "damage": 5,
+      "interval": 0.35416666666666663
+    },
+    {
+      "hp": 15,
+      "damage": 5,
+      "interval": 0.35416666666666663
+    }
+  ],
+  "farmBattle": {
+    "phase": "won",
+    "elapsed": 63.499999999998956,
+    "converted": 22,
+    "killed": 0,
+    "alliedDeaths": 1,
+    "soldiers": 0,
+    "soldierHits": 9,
+    "undeadHits": 39
+  },
+  "method": "Actual Cocos scene loading and renderer; controlled encounter fixtures use TutorialController.update and Simulation.advance",
+  "cases": [
+    {
+      "kind": "zombie",
+      "direction": 0,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "hitFrame": 4,
+      "healthBeforeHit": 30,
+      "paused": true
+    },
+    {
+      "kind": "zombie",
+      "direction": 1,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "hitFrame": 4,
+      "healthBeforeHit": 30,
+      "paused": true
+    },
+    {
+      "kind": "zombie",
+      "direction": 2,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "hitFrame": 4,
+      "healthBeforeHit": 30,
+      "paused": true
+    },
+    {
+      "kind": "zombie",
+      "direction": 3,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "hitFrame": 4,
+      "healthBeforeHit": 30,
+      "paused": true
+    },
+    {
+      "kind": "zombie",
+      "direction": 4,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "hitFrame": 4,
+      "healthBeforeHit": 30,
+      "paused": true
+    },
+    {
+      "kind": "zombie",
+      "direction": 5,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "hitFrame": 4,
+      "healthBeforeHit": 30,
+      "paused": true
+    },
+    {
+      "kind": "zombie",
+      "direction": 6,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "hitFrame": 4,
+      "healthBeforeHit": 30,
+      "paused": true
+    },
+    {
+      "kind": "zombie",
+      "direction": 7,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "hitFrame": 4,
+      "healthBeforeHit": 30,
+      "paused": true
+    },
+    {
+      "kind": "skeleton",
+      "direction": 0,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "hitFrame": 4,
+      "healthBeforeHit": 30,
+      "paused": true
+    },
+    {
+      "kind": "skeleton",
+      "direction": 1,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "hitFrame": 4,
+      "healthBeforeHit": 30,
+      "paused": true
+    },
+    {
+      "kind": "skeleton",
+      "direction": 2,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "hitFrame": 4,
+      "healthBeforeHit": 30,
+      "paused": true
+    },
+    {
+      "kind": "skeleton",
+      "direction": 3,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "hitFrame": 4,
+      "healthBeforeHit": 30,
+      "paused": true
+    },
+    {
+      "kind": "skeleton",
+      "direction": 4,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "hitFrame": 4,
+      "healthBeforeHit": 30,
+      "paused": true
+    },
+    {
+      "kind": "skeleton",
+      "direction": 5,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "hitFrame": 4,
+      "healthBeforeHit": 30,
+      "paused": true
+    },
+    {
+      "kind": "skeleton",
+      "direction": 6,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "hitFrame": 4,
+      "healthBeforeHit": 30,
+      "paused": true
+    },
+    {
+      "kind": "skeleton",
+      "direction": 7,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "hitFrame": 4,
+      "healthBeforeHit": 30,
+      "paused": true
+    },
+    {
+      "kind": "zombie",
+      "rate": 1,
+      "fps": 15,
+      "hitFrame": 4,
+      "won": true,
+      "paused": true,
+      "recovered": true,
+      "idle": true,
+      "hits": 1
+    },
+    {
+      "kind": "zombie",
+      "rate": 1,
+      "fps": 30,
+      "hitFrame": 4,
+      "won": true,
+      "paused": true,
+      "recovered": true,
+      "idle": true,
+      "hits": 1
+    },
+    {
+      "kind": "zombie",
+      "rate": 1,
+      "fps": 60,
+      "hitFrame": 4,
+      "won": true,
+      "paused": true,
+      "recovered": true,
+      "idle": true,
+      "hits": 1
+    },
+    {
+      "kind": "zombie",
+      "rate": 2,
+      "fps": 15,
+      "hitFrame": 4,
+      "won": true,
+      "paused": true,
+      "recovered": true,
+      "idle": true,
+      "hits": 1
+    },
+    {
+      "kind": "zombie",
+      "rate": 2,
+      "fps": 30,
+      "hitFrame": 4,
+      "won": true,
+      "paused": true,
+      "recovered": true,
+      "idle": true,
+      "hits": 1
+    },
+    {
+      "kind": "zombie",
+      "rate": 2,
+      "fps": 60,
+      "hitFrame": 4,
+      "won": true,
+      "paused": true,
+      "recovered": true,
+      "idle": true,
+      "hits": 1
+    },
+    {
+      "kind": "zombie",
+      "rate": 4,
+      "fps": 15,
+      "hitFrame": 4,
+      "won": true,
+      "paused": true,
+      "recovered": true,
+      "idle": true,
+      "hits": 1
+    },
+    {
+      "kind": "zombie",
+      "rate": 4,
+      "fps": 30,
+      "hitFrame": 4,
+      "won": true,
+      "paused": true,
+      "recovered": true,
+      "idle": true,
+      "hits": 1
+    },
+    {
+      "kind": "zombie",
+      "rate": 4,
+      "fps": 60,
+      "hitFrame": 4,
+      "won": true,
+      "paused": true,
+      "recovered": true,
+      "idle": true,
+      "hits": 1
+    },
+    {
+      "kind": "skeleton",
+      "rate": 1,
+      "fps": 15,
+      "hitFrame": 4,
+      "won": true,
+      "paused": true,
+      "recovered": true,
+      "idle": true,
+      "hits": 1
+    },
+    {
+      "kind": "skeleton",
+      "rate": 1,
+      "fps": 30,
+      "hitFrame": 4,
+      "won": true,
+      "paused": true,
+      "recovered": true,
+      "idle": true,
+      "hits": 1
+    },
+    {
+      "kind": "skeleton",
+      "rate": 1,
+      "fps": 60,
+      "hitFrame": 4,
+      "won": true,
+      "paused": true,
+      "recovered": true,
+      "idle": true,
+      "hits": 1
+    },
+    {
+      "kind": "skeleton",
+      "rate": 2,
+      "fps": 15,
+      "hitFrame": 4,
+      "won": true,
+      "paused": true,
+      "recovered": true,
+      "idle": true,
+      "hits": 1
+    },
+    {
+      "kind": "skeleton",
+      "rate": 2,
+      "fps": 30,
+      "hitFrame": 4,
+      "won": true,
+      "paused": true,
+      "recovered": true,
+      "idle": true,
+      "hits": 1
+    },
+    {
+      "kind": "skeleton",
+      "rate": 2,
+      "fps": 60,
+      "hitFrame": 4,
+      "won": true,
+      "paused": true,
+      "recovered": true,
+      "idle": true,
+      "hits": 1
+    },
+    {
+      "kind": "skeleton",
+      "rate": 4,
+      "fps": 15,
+      "hitFrame": 4,
+      "won": true,
+      "paused": true,
+      "recovered": true,
+      "idle": true,
+      "hits": 1
+    },
+    {
+      "kind": "skeleton",
+      "rate": 4,
+      "fps": 30,
+      "hitFrame": 4,
+      "won": true,
+      "paused": true,
+      "recovered": true,
+      "idle": true,
+      "hits": 1
+    },
+    {
+      "kind": "skeleton",
+      "rate": 4,
+      "fps": 60,
+      "hitFrame": 4,
+      "won": true,
+      "paused": true,
+      "recovered": true,
+      "idle": true,
+      "hits": 1
+    },
+    {
+      "kind": "soldier",
+      "direction": 0,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "hitFrame": 4,
+      "paused": true
+    },
+    {
+      "kind": "soldier",
+      "direction": 1,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "hitFrame": 4,
+      "paused": true
+    },
+    {
+      "kind": "soldier",
+      "direction": 2,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "hitFrame": 4,
+      "paused": true
+    },
+    {
+      "kind": "soldier",
+      "direction": 3,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "hitFrame": 4,
+      "paused": true
+    },
+    {
+      "kind": "soldier",
+      "direction": 4,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "hitFrame": 4,
+      "paused": true
+    },
+    {
+      "kind": "soldier",
+      "direction": 5,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "hitFrame": 4,
+      "paused": true
+    },
+    {
+      "kind": "soldier",
+      "direction": 6,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "hitFrame": 4,
+      "paused": true
+    },
+    {
+      "kind": "soldier",
+      "direction": 7,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "hitFrame": 4,
+      "paused": true
+    }
+  ],
+  "runtimeErrors": []
+}

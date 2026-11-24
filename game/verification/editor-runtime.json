@@ -1,0 +1,46 @@
+{
+  "date": "2026-11-24T04:29:23.077Z",
+  "method": "Real mouse/keyboard input in local editor, saved JSON/PNG checks and actual Cocos scene loading",
+  "verified": [
+    "unit fields",
+    "terrain paint",
+    "manual collision",
+    "tree placement",
+    "soldier placement and drag",
+    "undo/redo",
+    "prop placement",
+    "save",
+    "save and test",
+    "runtime stats and mana",
+    "runtime map changes",
+    "repeat playtest reads latest saved data"
+  ],
+  "actual": {
+    "farm": true,
+    "soldiers": [
+      {
+        "hp": 18,
+        "mana": 30,
+        "damage": 5,
+        "interval": 0.3333333333333333
+      },
+      {
+        "hp": 18,
+        "mana": 30,
+        "damage": 5,
+        "interval": 0.3333333333333333
+      },
+      {
+        "hp": 18,
+        "mana": 30,
+        "damage": 5,
+        "interval": 0.3333333333333333
+      }
+    ],
+    "terrain": "road",
+    "blocked": true,
+    "tree": true,
+    "hay": true
+  },
+  "runtimeErrors": []
+}
